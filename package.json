@@ -1,0 +1,21 @@
+{
+  "name": "cran",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Carnet de musculation personnel, utilisable hors ligne",
+  "scripts": {
+    "test": "vitest run",
+    "test:continu": "vitest",
+    "types": "tsc --noEmit",
+    "verifier": "npm run types && npm test"
+  },
+  "dependencies": {
+    "dexie": "^4.4.7"
+  },
+  "devDependencies": {
+    "fake-indexeddb": "^6.2.9",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

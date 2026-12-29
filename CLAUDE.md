@@ -52,6 +52,17 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 - Variantes d'une séance (phase 1, phase 2) = modèles distincts, choisis à la main.
 - Import : « ajouter » complète sans rien effacer et sans doublon ; « restaurer » remplace tout.
 
+## Précisions sur les calculs (étape 2)
+- Record « 5 reps » = meilleure charge pour **au moins** 5 reps. À égalité, la première date est gardée.
+- Évolution sur 3 mois = dernière séance comparée à la première séance des 3 derniers mois.
+  Moins de deux séances sur la période : pas d'évolution affichée.
+- Exercice assisté : pas de 1RM estimé ; la meilleure charge est la plus petite aide.
+- Exercice en secondes : pas de 1RM estimé ; on suit la durée.
+- Une série notée d'un seul côté compte pour moitié dans le total de reps.
+- Une séance garde sa propre copie de la liste d'exercices : la modifier ne change pas le modèle.
+- Le type de charge d'un exercice ne doit plus changer dès qu'une série est notée (sinon l'historique se mélange) :
+  à garantir dans l'écran de modification, à l'étape 5.
+
 ## Exemples de calcul attendus (fictifs)
 | Série | Résultat |
 |---|---|
@@ -63,7 +74,7 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 
 ## Étapes
 - [x] 1. Plan, règles, confidentialité
-- [ ] 2. Modèle de données, calculs et tests
+- [x] 2. Modèle de données, calculs et tests
 - [ ] 3. Écran Séance avec une première séance, sauvegarde JSON, en local sur PC
 - [ ] 4. GitHub, mise en ligne, installation sur iPhone
 - [ ] 5. Création et modification de séances dans l'app, autres modèles, import de l'historique
@@ -71,4 +82,17 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 - [ ] 7. Historique, réglages, export CSV, rappel de sauvegarde, finitions
 
 ## Commandes
-À compléter à l'étape 2, à la création du projet.
+| Commande | Effet |
+|---|---|
+| `npm install` | installe les outils (une seule fois) |
+| `npm test` | lance les tests |
+| `npm run verifier` | contrôle les types puis lance les tests ; à faire avant chaque commit |
+
+## Où se trouve quoi
+| Dossier | Contenu |
+|---|---|
+| `src/modele/` | description des données, types de charge, contrôle d'une série |
+| `src/base/` | base locale `cran-base` et enregistrement d'une série |
+| `src/calculs/` | 1RM estimé, poids du corps, points des courbes, évolution, records |
+| `src/fictif.ts` | données fictives pour les tests |
+| `donnees-privees/*.test.ts` | tests privés, lancés seulement sur le PC |

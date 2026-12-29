@@ -9,7 +9,7 @@ Un carnet de musculation personnel, pensé pour être utilisé d'une main entre 
 - savoir clairement si l'on progresse sur un exercice.
 
 ## État du projet
-En construction. Les bases sont posées, l'app n'est pas encore utilisable.
+En construction. Les données et les calculs sont prêts et testés ; il n'y a pas encore d'écran.
 
 ## Vos données restent chez vous
 - Pas de compte, pas de serveur, pas de traceur.
@@ -18,4 +18,11 @@ En construction. Les bases sont posées, l'app n'est pas encore utilisable.
 - Comme rien n'est envoyé en ligne, la seule sauvegarde est l'export fait depuis l'app.
 
 ## Lancer le projet
-Instructions à venir avec la première version du code.
+Il faut [Node.js](https://nodejs.org), le programme qui fait tourner les outils du projet.
+
+```
+npm install
+npm test
+```
+
+La première commande installe les outils, la seconde vérifie les calculs. L'écran arrive à l'étape suivante.
