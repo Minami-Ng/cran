@@ -1,0 +1,62 @@
+import { dateDuJour } from '../calculs/dates'
+import type { ExerciceDeSeance, Exercice, Seance, Serie } from '../modele/types'
+import type { BaseCran } from './base'
+
+/** Démarre une séance, sauf s'il y en a déjà une en cours : dans ce cas, c'est elle qui continue. */
+export async function demarrerSeance(
+  base: BaseCran,
+  nom: string,
+  exercices: ExerciceDeSeance[],
+  rappel?: string,
+): Promise<void> {
+  await base.transaction('rw', base.seances, async () => {
+    if (await seanceEnCours(base)) return
+    await base.seances.add({
+      id: crypto.randomUUID(),
+      date: dateDuJour(),
+      creeLe: Date.now(),
+      nom,
+      rappel,
+      exercices: exercices.map(({ passe: _passe, ...prevu }) => prevu),
+      terminee: false,
+    })
+  })
+}
+
+async function seanceEnCours(base: BaseCran): Promise<Seance | undefined> {
+  const ouvertes = await base.seances.filter((s) => !s.terminee).toArray()
+  return ouvertes.sort((a, b) => (a.creeLe ?? 0) - (b.creeLe ?? 0)).at(-1)
+}
+
+/** Termine la séance. Une séance sans aucune série est supprimée. Renvoie le nombre de séries. */
+export async function terminerSeance(base: BaseCran, seanceId: string): Promise<number> {
+  return base.transaction('rw', base.seances, base.series, async () => {
+    const nombre = await base.series.where('seanceId').equals(seanceId).count()
+    if (nombre === 0) await base.seances.delete(seanceId)
+    else await base.seances.update(seanceId, { terminee: true })
+    return nombre
+  })
+}
+
+export interface EtatSeance {
+  seance: Seance
+  exercices: Map<string, Exercice>
+  seances: Seance[]
+  /** Toutes les séries, passées et du jour, des exercices de cette séance. */
+  series: Serie[]
+}
+
+/** Tout ce qu'il faut pour afficher la séance en cours, lu d'un seul coup. Null s'il n'y en a pas. */
+export async function lireEtatSeance(base: BaseCran): Promise<EtatSeance | null> {
+  return base.transaction('r', base.seances, base.exercices, base.series, async () => {
+    const seance = await seanceEnCours(base)
+    if (!seance) return null
+    const ids = seance.exercices.map((e) => e.exerciceId)
+    const [exercices, seances, series] = await Promise.all([
+      base.exercices.toArray(),
+      base.seances.toArray(),
+      base.series.where('exerciceId').anyOf(ids).toArray(),
+    ])
+    return { seance, exercices: new Map(exercices.map((e) => [e.id, e])), seances, series }
+  })
+}

@@ -9,7 +9,7 @@ Un carnet de musculation personnel, pensé pour être utilisé d'une main entre 
 - savoir clairement si l'on progresse sur un exercice.
 
 ## État du projet
-En construction. Les données et les calculs sont prêts et testés ; il n'y a pas encore d'écran.
+En construction. L'écran Séance et la sauvegarde fonctionnent en local. Le site et l'installation sur iPhone arrivent ensuite.
 
 ## Vos données restent chez vous
 - Pas de compte, pas de serveur, pas de traceur.
@@ -22,7 +22,10 @@ Il faut [Node.js](https://nodejs.org), le programme qui fait tourner les outils 
 
 ```
 npm install
-npm test
+npm run dev
 ```
 
-La première commande installe les outils, la seconde vérifie les calculs. L'écran arrive à l'étape suivante.
+La première commande installe les outils, la seconde ouvre l'app à l'adresse http://localhost:5173/cran/.
+Au premier lancement, importez `exemples/programme-exemple.json` pour essayer avec une séance fictive.
+
+`npm test` vérifie que tout fonctionne.

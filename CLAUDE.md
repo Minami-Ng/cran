@@ -63,6 +63,18 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 - Le type de charge d'un exercice ne doit plus changer dès qu'une série est notée (sinon l'historique se mélange) :
   à garantir dans l'écran de modification, à l'étape 5.
 
+## Précisions sur l'écran Séance (étape 3)
+- Série proposée = même rang que la dernière fois. Si la charge a été changée aujourd'hui alors qu'elle était
+  constante la dernière fois, la nouvelle charge est gardée pour les séries suivantes.
+- Le gros bouton ignore un second appui à moins de 600 ms : c'est un rebond du doigt.
+- Corriger une série : chaque appui sur - ou + est enregistré tout de suite, et « Annuler » rend la valeur d'avant.
+- Un exercice n'apparaît qu'une fois par séance. Les exercices enchaînés se déplacent ensemble.
+- Record annoncé seulement s'il bat un palier déjà établi, ou plus de reps à la même charge ; jamais à la toute
+  première séance d'un exercice.
+- La reprise après fermeture se calcule à partir de la dernière série : rien d'autre n'est à mémoriser.
+- Dans une app vide, un import rend tout tel quel, séance en cours comprise.
+- Les données sont rangées par adresse : celles de `localhost` ne suivent pas sur le site publié.
+
 ## Exemples de calcul attendus (fictifs)
 | Série | Résultat |
 |---|---|
@@ -75,7 +87,7 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 ## Étapes
 - [x] 1. Plan, règles, confidentialité
 - [x] 2. Modèle de données, calculs et tests
-- [ ] 3. Écran Séance avec une première séance, sauvegarde JSON, en local sur PC
+- [x] 3. Écran Séance avec une première séance, sauvegarde JSON, en local sur PC
 - [ ] 4. GitHub, mise en ligne, installation sur iPhone
 - [ ] 5. Création et modification de séances dans l'app, autres modèles, import de l'historique
 - [ ] 6. Progression et records
@@ -85,14 +97,19 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 | Commande | Effet |
 |---|---|
 | `npm install` | installe les outils (une seule fois) |
+| `npm run dev` | ouvre l'app en local : http://localhost:5173/cran/ |
 | `npm test` | lance les tests |
+| `npm run build` | fabrique la version à publier dans `dist/` |
 | `npm run verifier` | contrôle les types puis lance les tests ; à faire avant chaque commit |
 
 ## Où se trouve quoi
 | Dossier | Contenu |
 |---|---|
 | `src/modele/` | description des données, types de charge, contrôle d'une série |
-| `src/base/` | base locale `cran-base` et enregistrement d'une série |
+| `src/base/` | base locale `cran-base`, séances, export et import JSON |
+| `src/seance/` | ordre des exercices, série proposée, dernière performance |
+| `src/ecrans/`, `src/composants/` | ce qui s'affiche |
+| `exemples/` | programme fictif, qui sert aussi de modèle de fichier à importer |
 | `src/calculs/` | 1RM estimé, poids du corps, points des courbes, évolution, records |
 | `src/fictif.ts` | données fictives pour les tests |
 | `donnees-privees/*.test.ts` | tests privés, lancés seulement sur le PC |

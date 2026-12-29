@@ -49,21 +49,31 @@ export interface ExercicePrevu {
 export interface ModeleSeance {
   id: string
   nom: string
-  /** Exemple : rappel de l'échauffement. */
-  note?: string
+  /** Affiché avant la première série. Exemple : rappel de l'échauffement. */
+  rappel?: string
   exercices: ExercicePrevu[]
+}
+
+/** Un exercice dans une séance en cours ou passée. Un même exercice n'y figure qu'une fois. */
+export interface ExerciceDeSeance extends ExercicePrevu {
+  /** Vrai si l'exercice a été passé ce jour-là. */
+  passe?: boolean
 }
 
 export interface Seance {
   id: string
   date: DateJour
+  /** Moment de création, en millisecondes : départage deux séances du même jour. */
+  creeLe?: number
   nom: string
+  /** Rappel repris du modèle, affiché avant la première série (échauffement...). */
+  rappel?: string
   note?: string
   /**
    * Copie du modèle au démarrage : ajouter, passer ou remplacer un exercice pendant la séance
    * ne modifie donc jamais le modèle.
    */
-  exercices: ExercicePrevu[]
+  exercices: ExerciceDeSeance[]
   /** Faux tant que la séance est en cours : c'est ce qui permet de la reprendre après une fermeture. */
   terminee: boolean
 }

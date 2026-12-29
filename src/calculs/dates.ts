@@ -8,6 +8,12 @@ function enUTC(date: DateJour): number {
   return Date.UTC(a!, m! - 1, j!)
 }
 
+/** Date du jour sur cet appareil. */
+export function dateDuJour(maintenant: Date = new Date()): DateJour {
+  const deux = (n: number) => String(n).padStart(2, '0')
+  return `${maintenant.getFullYear()}-${deux(maintenant.getMonth() + 1)}-${deux(maintenant.getDate())}`
+}
+
 /** Nombre de jours de `debut` à `fin` (négatif si `fin` est avant `debut`). */
 export function ecartEnJours(debut: DateJour, fin: DateJour): number {
   return Math.round((enUTC(fin) - enUTC(debut)) / MS_PAR_JOUR)

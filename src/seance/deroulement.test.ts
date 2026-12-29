@@ -1,0 +1,97 @@
+import { describe, expect, it } from 'vitest'
+import { exercice, serie } from '../fictif'
+import type { ExerciceDeSeance } from '../modele/types'
+import {
+  ajouter, apresSerie, coteEnAttente, deplacer, exerciceSuivant, indexDeReprise, parRang, remplacer, reperes, restantes,
+} from './deroulement'
+
+const J = '2026-01-06'
+const prevu = (exerciceId: string, series = 2, enchaineAvecSuivant = false): ExerciceDeSeance => ({
+  exerciceId, series, cibleMin: 5, cibleMax: 5, enchaineAvecSuivant,
+})
+const SEANCE = [prevu('a1', 2, true), prevu('a2'), prevu('b'), prevu('c')]
+const ids = (liste: ExerciceDeSeance[]) => liste.map((e) => e.exerciceId)
+const fait = (exerciceId: string, modif = {}) => serie(J, { exerciceId, reps: 5, ...modif })
+
+describe('Déroulement de la séance', () => {
+  it('repères : A1, A2, B, C', () => {
+    expect(reperes(SEANCE)).toEqual(['A1', 'A2', 'B', 'C'])
+  })
+
+  it('exercices enchaînés : A1, A2, A1, A2, puis reste sur A2 une fois fini', () => {
+    const suite: string[] = []
+    const series = []
+    let index = 0
+    for (let i = 0; i < 4; i++) {
+      series.push(fait(SEANCE[index]!.exerciceId))
+      index = apresSerie(SEANCE, restantes(SEANCE, series), index)
+      suite.push(SEANCE[index]!.exerciceId)
+    }
+    expect(suite).toEqual(['a2', 'a1', 'a2', 'a2'])
+    expect(exerciceSuivant(restantes(SEANCE, series), index)).toBe(2)
+  })
+
+  it('exercice seul : reste affiché tant qu’il a des séries', () => {
+    expect(apresSerie(SEANCE, [2, 2, 1, 2], 2)).toBe(2)
+  })
+
+  it('après le dernier exercice, revient à celui qui a été sauté ; null si tout est fait', () => {
+    expect(exerciceSuivant([0, 1, 0, 0], 3)).toBe(1)
+    expect(exerciceSuivant([0, 0, 0, 0], 3)).toBeNull()
+  })
+
+  it('un exercice passé ne compte plus, un échauffement ne compte pas comme série', () => {
+    const passe = SEANCE.with(2, { ...SEANCE[2]!, passe: true })
+    expect(restantes(passe, [fait('c', { echauffement: true }), fait('c')])).toEqual([2, 2, 0, 1])
+  })
+
+  it('reprise après fermeture : au bon exercice', () => {
+    expect(indexDeReprise(SEANCE, [])).toBe(0)
+    expect(indexDeReprise(SEANCE, [fait('a1')])).toBe(1)
+    expect(indexDeReprise(SEANCE, [fait('b')])).toBe(2)
+    expect(indexDeReprise(SEANCE, [fait('b'), fait('b')])).toBe(3)
+    expect(indexDeReprise(SEANCE, [fait('c', { cote: 'gauche' }), ])).toBe(3)
+  })
+})
+
+describe('Gauche et droite séparées', () => {
+  const g = fait('b', { cote: 'gauche' })
+  const d = fait('b', { cote: 'droite' })
+
+  it('une gauche et une droite forment une seule série', () => {
+    expect(parRang([g, d, fait('b')]).map((r) => r.length)).toEqual([2, 1])
+  })
+
+  it('indique le côté qui reste à faire', () => {
+    expect(coteEnAttente([g])).toBe('droite')
+    expect(coteEnAttente([g, d])).toBeNull()
+    expect(coteEnAttente([fait('b')])).toBeNull()
+  })
+})
+
+describe('Modifier la séance en cours', () => {
+  it('les exercices enchaînés se déplacent ensemble', () => {
+    expect(ids(deplacer(SEANCE, 2, -1))).toEqual(['b', 'a1', 'a2', 'c'])
+    expect(ids(deplacer(SEANCE, 0, 1))).toEqual(['b', 'a1', 'a2', 'c'])
+    expect(deplacer(SEANCE, 0, -1)).toBe(SEANCE)
+  })
+
+  it('ajoute après le bloc affiché, sans casser l’enchaînement', () => {
+    const liste = ajouter(SEANCE, 0, exercice({ id: 'x' }))
+    expect(ids(liste)).toEqual(['a1', 'a2', 'x', 'b', 'c'])
+    expect(reperes(liste)).toEqual(['A1', 'A2', 'B', 'C', 'D'])
+    expect(ids(ajouter([], 0, exercice({ id: 'x' })))).toEqual(['x'])
+  })
+
+  it('remplace en gardant la cible ; garde l’ancien si des séries sont notées', () => {
+    const [ancien, nouveau] = [exercice({ id: 'a1' }), exercice({ id: 'x' })]
+    const simple = remplacer(SEANCE, 0, ancien, nouveau, false)
+    expect(ids(simple)).toEqual(['x', 'a2', 'b', 'c'])
+    expect(reperes(simple)[1]).toBe('A2')
+
+    const commence = remplacer(SEANCE, 0, ancien, nouveau, true)
+    expect(ids(commence)).toEqual(['a1', 'x', 'a2', 'b', 'c'])
+    expect(commence[0]!.passe).toBe(true)
+    expect(commence[1]).toMatchObject({ series: 2, cibleMin: 5 })
+  })
+})

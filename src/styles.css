@@ -1,0 +1,352 @@
+:root {
+  color-scheme: dark;
+  --fond: #121212;
+  --carte: #1e1e1e;
+  --bord: #444;
+  --texte: #f2f2f2;
+  --discret: #b3b3b3;
+  --accent: #9fe1cb;
+  --sur-accent: #04342c;
+  --alerte: #f5b3b3;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--texte);
+  background: var(--fond);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body,
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: 1.6rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+h2 {
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+/* Structure : contenu qui défile en haut, actions toujours visibles en bas, à portée du pouce. */
+.app {
+  height: 100dvh;
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+.ecran,
+.feuille {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 16px 8px;
+}
+
+.defile {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.bas {
+  flex: none;
+}
+
+.accueil .bas {
+  max-height: 65%;
+  overflow-y: auto;
+}
+
+.pile {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Le contenu défile au lieu de s'écraser. */
+.pile.defile > * {
+  flex: none;
+}
+
+.pile.serree {
+  gap: 6px;
+}
+
+.rangee,
+.feuille header,
+.info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.etendu {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Boutons */
+button,
+.bouton {
+  min-height: 48px;
+  min-width: 48px;
+  padding: 8px 14px;
+  border: 1px solid var(--bord);
+  border-radius: 12px;
+  background: var(--carte);
+  color: var(--texte);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation; /* pas de zoom au double appui */
+  -webkit-tap-highlight-color: transparent;
+}
+
+.bouton {
+  display: grid;
+  place-items: center;
+}
+
+button:active,
+.bouton:active {
+  background: #333;
+}
+
+button:disabled {
+  color: #777;
+}
+
+:focus-visible,
+.bouton:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.principal {
+  min-height: 68px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--accent);
+  color: var(--sur-accent);
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+
+.principal:active {
+  background: #7fcdb3;
+}
+
+.danger {
+  color: var(--alerte);
+}
+
+.lien {
+  border: 0;
+  background: none;
+}
+
+button[aria-pressed='true'],
+button[aria-current='step'] {
+  border-color: var(--accent);
+}
+
+.puces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.puces button {
+  flex: 1;
+  white-space: nowrap;
+  color: var(--discret);
+}
+
+.puces button[aria-pressed='true'] {
+  color: var(--accent);
+}
+
+.puces button.danger {
+  color: var(--alerte);
+}
+
+.ligne {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.ligne .discret {
+  flex: none;
+}
+
+/* Séries du jour, sur deux colonnes : six séries tiennent sans défiler. */
+.series {
+  margin-top: 8px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.series button {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 12px;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Textes */
+.discret {
+  color: var(--discret);
+}
+
+.petit {
+  font-size: 0.8rem;
+}
+
+.alerte {
+  color: var(--alerte);
+}
+
+.repere {
+  display: inline-block;
+  min-width: 1.8em;
+  color: var(--accent);
+}
+
+.cible {
+  margin-top: 6px;
+}
+
+.derniere {
+  margin: 8px 0;
+  font-size: 1.2rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.carte {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--carte);
+}
+
+.defile > .carte {
+  margin-bottom: 12px;
+}
+
+summary {
+  padding: 10px 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.info {
+  min-height: 48px;
+}
+
+/* Compteur : - valeur + */
+.compteur {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) 72px;
+  align-items: center;
+  gap: 8px;
+}
+
+.compteur button {
+  height: 60px;
+  padding: 0;
+  font-size: 1.8rem;
+}
+
+.compteur label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.valeur {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.valeur input {
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--texte);
+  font: inherit;
+  font-size: 2.3rem;
+  font-weight: 600;
+  line-height: 1.1;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.unite {
+  font-size: 1.2rem;
+}
+
+.champ {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--bord);
+  border-radius: 12px;
+  background: var(--carte);
+  color: var(--texte);
+  font: inherit;
+}
+
+.invisible {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Onglets */
+.onglets {
+  flex: none;
+  display: flex;
+  border-top: 1px solid #2c2c2c;
+}
+
+.onglets button {
+  flex: 1;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--discret);
+}
+
+.onglets button[aria-current='page'] {
+  color: var(--accent);
+}

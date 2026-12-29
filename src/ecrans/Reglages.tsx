@@ -1,0 +1,70 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useState } from 'react'
+import type { BaseCran } from '../base/base'
+import { exporter } from '../base/sauvegarde'
+import { dateDuJour } from '../calculs/dates'
+import { ImportFichier } from '../composants/ImportFichier'
+
+/** Sur téléphone, ouvre la feuille de partage (Fichiers, Mail...). Sur PC, télécharge le fichier. */
+async function remettreFichier(nom: string, contenu: string) {
+  const fichier = new File([contenu], nom, { type: 'application/json' })
+  const tactile = window.matchMedia('(pointer: coarse)').matches
+  if (tactile && navigator.canShare?.({ files: [fichier] })) {
+    await navigator.share({ files: [fichier] })
+    return
+  }
+  const url = URL.createObjectURL(fichier)
+  const lien = document.createElement('a')
+  lien.href = url
+  lien.download = nom
+  lien.click()
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
+}
+
+export function Reglages({ base }: { base: BaseCran }) {
+  const [message, setMessage] = useState('')
+  const infos = useLiveQuery(async () => {
+    const [seances, series] = await Promise.all([base.seances.count(), base.series.count()])
+    return { seances, series }
+  }, [base])
+  const protege = useLiveQuery(async () => (await navigator.storage?.persisted?.()) ?? false, [])
+
+  async function sauvegarder() {
+    try {
+      await remettreFichier(`cran-sauvegarde-${dateDuJour()}.json`, await exporter(base))
+      setMessage('Fichier de sauvegarde prêt.')
+    } catch (e) {
+      if (e instanceof DOMException && e.name === 'AbortError') return // partage refermé par l'utilisateur
+      console.error(e)
+      setMessage("La sauvegarde n'a pas pu être créée.")
+    }
+  }
+
+  return (
+    <main className="ecran">
+      <div className="defile pile">
+        <h1>Réglages</h1>
+        <section className="pile">
+          <h2>Sauvegarde</h2>
+          <p className="discret">
+            Tes données sont uniquement sur cet appareil
+            {infos ? ` : ${infos.seances} séance${infos.seances > 1 ? 's' : ''}, ${infos.series} série${infos.series > 1 ? 's' : ''}` : ''}.
+            Exporte-les de temps en temps pour ne pas les perdre.
+          </p>
+          <button className="principal" onClick={sauvegarder}>
+            Exporter mes données
+          </button>
+          <p aria-live="polite" className="discret">
+            {message}
+          </p>
+          <ImportFichier base={base} libelle="Importer un fichier" />
+          <p className="discret petit">
+            {protege
+              ? 'Stockage protégé : le navigateur ne supprimera pas tes données pour faire de la place.'
+              : "Stockage non protégé pour l'instant : le navigateur pourrait supprimer tes données s'il manque de place."}
+          </p>
+        </section>
+      </div>
+    </main>
+  )
+}

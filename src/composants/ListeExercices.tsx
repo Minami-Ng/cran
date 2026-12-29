@@ -1,0 +1,88 @@
+import { useState } from 'react'
+import type { Exercice, Seance } from '../modele/types'
+import { reperes } from '../seance/deroulement'
+
+interface Props {
+  seance: Seance
+  exercices: Map<string, Exercice>
+  reste: number[]
+  index: number
+  onAller: (index: number) => void
+  onFermer: () => void
+  onDeplacer: (index: number, sens: -1 | 1) => void
+  onPasser: (index: number) => void
+  onRemplacer: (index: number) => void
+  onAjouter: () => void
+  onNote: (note: string) => void
+  onTerminer: () => void
+}
+
+/** Vue d'ensemble de la séance : aller à un exercice, changer l'ordre, passer, remplacer, terminer. */
+export function ListeExercices(props: Props) {
+  const { seance, exercices, reste } = props
+  const [ouvert, setOuvert] = useState<string | null>(null)
+  const [note, setNote] = useState(seance.note ?? '')
+  const lettres = reperes(seance.exercices)
+
+  return (
+    <section className="feuille" role="dialog" aria-label="Exercices de la séance">
+      <header>
+        <h2>{seance.nom}</h2>
+        <button onClick={props.onFermer}>Fermer</button>
+      </header>
+      <div className="defile pile serree">
+        {seance.exercices.map((prevu, i) => {
+          const nom = exercices.get(prevu.exerciceId)?.nom ?? prevu.exerciceId
+          const etat = prevu.passe ? 'passé' : reste[i] === 0 ? 'fait' : `reste ${reste[i]}`
+          return (
+            <div key={prevu.exerciceId}>
+              <div className="rangee">
+                <button
+                  className="ligne etendu"
+                  aria-current={i === props.index ? 'step' : undefined}
+                  onClick={() => props.onAller(i)}
+                >
+                  <span>
+                    <span className="repere">{lettres[i]}</span> {nom}
+                  </span>
+                  <span className="discret">{etat}</span>
+                </button>
+                <button
+                  aria-label={`Modifier ${nom}`}
+                  aria-expanded={ouvert === prevu.exerciceId}
+                  onClick={() => setOuvert(ouvert === prevu.exerciceId ? null : prevu.exerciceId)}
+                >
+                  ⋯
+                </button>
+              </div>
+              {ouvert === prevu.exerciceId && (
+                <div className="puces">
+                  <button onClick={() => props.onDeplacer(i, -1)}>Monter</button>
+                  <button onClick={() => props.onDeplacer(i, 1)}>Descendre</button>
+                  <button onClick={() => props.onRemplacer(i)}>Remplacer</button>
+                  <button onClick={() => props.onPasser(i)}>{prevu.passe ? 'Reprendre' : 'Passer'}</button>
+                </div>
+              )}
+            </div>
+          )
+        })}
+        <button onClick={props.onAjouter}>Ajouter un exercice</button>
+        <label className="pile serree">
+          <span className="discret">Note de la séance</span>
+          <textarea
+            className="champ"
+            rows={3}
+            value={note}
+            onChange={(e) => {
+              setNote(e.target.value)
+              props.onNote(e.target.value)
+            }}
+          />
+        </label>
+      </div>
+      <div className="bas pile">
+        <button onClick={props.onTerminer}>Terminer la séance</button>
+      </div>
+    </section>
+  )
+}

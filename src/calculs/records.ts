@@ -51,6 +51,32 @@ export function recordsParReps(
   })
 }
 
+/**
+ * Vrai si la série bat un record déjà établi : plus lourd qu'un palier du tableau, ou plus de reps
+ * à la même charge. `anterieures` contient les séries notées avant elle.
+ * La toute première séance d'un exercice n'annonce rien : tout y serait un record.
+ */
+export function estNouveauRecord(exercice: Exercice, serie: Serie, anterieures: Serie[]): boolean {
+  const comparables = anterieures.filter((s) => s.exerciceId === exercice.id && !s.echauffement)
+  if (serie.echauffement || !comparables.some((s) => s.seanceId !== serie.seanceId)) return false
+
+  const quantite = (s: Serie) => s.reps ?? s.secondes ?? 0
+  // Pour un exercice assisté, moins d'aide = mieux : on inverse le signe pour comparer.
+  const signe = plusBasEstMieux(exercice, 'meilleure-charge') ? -1 : 1
+  const niveau = (s: Serie) => signe * (chargeComparable(exercice, s) ?? 0)
+
+  const q = quantite(serie)
+  const n = niveau(serie)
+  if (comparables.some((s) => niveau(s) >= n && quantite(s) >= q)) return false
+  if (comparables.some((s) => niveau(s) === n)) return true
+
+  const seuils = exercice.mesure === 'reps' ? PALIERS_REPS.filter((p) => p <= q) : [q]
+  return seuils.some((seuil) => {
+    const palier = comparables.filter((s) => quantite(s) >= seuil)
+    return palier.length > 0 && palier.every((s) => niveau(s) < n)
+  })
+}
+
 /** Série avec le plus de reps, ou la plus longue. Utile sans charge et au poids du corps. */
 export function meilleureSerie(
   exercice: Exercice,

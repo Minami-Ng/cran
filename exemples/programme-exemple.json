@@ -1,0 +1,23 @@
+{
+  "app": "cran",
+  "format": 1,
+  "exercices": [
+    { "id": "exemple-saut", "nom": "Saut sur place", "alias": [], "groupe": "jambes", "typeCharge": "sans-charge", "mesure": "reps", "parCote": false, "pas": 1 },
+    { "id": "exemple-squat", "nom": "Squat", "alias": ["back squat"], "groupe": "jambes", "typeCharge": "barre", "mesure": "reps", "parCote": false, "pas": 2.5 },
+    { "id": "exemple-fente", "nom": "Fente avant", "alias": ["lunge"], "groupe": "jambes", "typeCharge": "halteres", "mesure": "reps", "parCote": true, "pas": 2 },
+    { "id": "exemple-planche", "nom": "Planche", "alias": ["gainage"], "groupe": "tronc", "typeCharge": "sans-charge", "mesure": "secondes", "parCote": false, "pas": 1 }
+  ],
+  "modeles": [
+    {
+      "id": "exemple-seance",
+      "nom": "Séance d'exemple",
+      "rappel": "Échauffe-toi 5 minutes avant de commencer.",
+      "exercices": [
+        { "exerciceId": "exemple-squat", "series": 3, "cibleMin": 5, "cibleMax": 8, "effort": "RIR 2", "tempo": "3-1-1-0", "consigne": "Dos droit, descends en contrôlant.", "chargeDepart": 40, "enchaineAvecSuivant": true },
+        { "exerciceId": "exemple-saut", "series": 3, "cibleMin": 3, "cibleMax": 3, "effort": "max" },
+        { "exerciceId": "exemple-fente", "series": 2, "cibleMin": 8, "cibleMax": 8 },
+        { "exerciceId": "exemple-planche", "series": 2, "cibleMin": 20, "cibleMax": 30 }
+      ]
+    }
+  ]
+}
