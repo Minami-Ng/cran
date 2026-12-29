@@ -1,0 +1,29 @@
+# Données personnelles : ne doivent JAMAIS être publiées
+donnees-privees/
+
+# Ceintures de sécurité : exports et documents posés ailleurs par erreur
+cran-sauvegarde*.json
+cran-export*.csv
+notes.txt
+programme.json
+*.pdf
+
+# Fichiers fabriqués automatiquement
+node_modules/
+dist/
+dev-dist/
+coverage/
+*.local
+*.log
+*.tsbuildinfo
+
+# Secrets éventuels
+.env
+.env.*
+
+# Outils et système
+.claude/settings.local.json
+.vscode/
+Thumbs.db
+desktop.ini
+.DS_Store
