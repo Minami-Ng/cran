@@ -41,7 +41,7 @@ export function EditeurModele({ base, modele: initial, onFermer }: Props) {
 
   function retirer(i: number) {
     modifier({ exercices: prevus.toSpliced(i, 1) })
-    setInfo({ texte: `${exercices.get(prevus[i]!.exerciceId)?.nom ?? 'Exercice'} retiré`, annuler: prevus })
+    setInfo({ texte: `Retiré : ${exercices.get(prevus[i]!.exerciceId)?.nom ?? 'exercice'}`, annuler: prevus })
   }
 
   function choisir(exercice: Exercice) {

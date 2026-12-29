@@ -106,9 +106,9 @@ export function SeanceEnCours({ base, etat, onTerminee }: Props) {
     if (feuille?.type === 'remplacer') {
       const ancien = exercices.get(prevus[feuille.index]!.exerciceId)!
       const commence = duJour.some((s) => s.exerciceId === ancien.id)
-      await changerListe(remplacer(prevus, feuille.index, ancien, nouveau, commence), `${ancien.nom} remplacé`)
+      await changerListe(remplacer(prevus, feuille.index, ancien, nouveau, commence), `Remplacé : ${ancien.nom}`)
     } else {
-      await changerListe(ajouter(prevus, index, nouveau), `${nouveau.nom} ajouté`)
+      await changerListe(ajouter(prevus, index, nouveau), `Ajouté : ${nouveau.nom}`)
     }
     setCourantId(nouveau.id)
     setCorrection(null)

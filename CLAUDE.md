@@ -87,6 +87,10 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 
 ## Création dans l'app (étape 5)
 - Réglages > « Mes séances » et « Mes exercices ». On peut aussi créer un exercice depuis la recherche, en pleine séance.
+- Le catalogue d'exercices est dans le fichier de programme privé, pas dans le code. À partir de 15 exercices, la liste
+  se filtre par famille de muscles (`src/modele/groupes.ts`). La recherche accepte les mots dans n'importe quel ordre.
+- Pompes, squats ou fentes au poids du corps : type « sans charge », on suit les reps. Le type « poids du corps » est
+  réservé aux exercices où l'on soulève tout son corps (tractions, dips), sinon le 1RM estimé serait faux.
 - Un modèle s'enregistre à chaque changement. Retirer un exercice s'annule ; supprimer un modèle se confirme, et ne
   touche jamais aux séances déjà notées.
 - Un exercice utilisé quelque part ne se supprime pas. Deux exercices ne peuvent pas porter le même nom.
@@ -128,7 +132,7 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 |---|---|
 | `src/modele/` | description des données, types de charge, contrôle d'une série |
 | `src/base/` | base locale `cran-base`, séances, programme (exercices et modèles), export et import JSON |
-| `src/seance/` | ordre des exercices, série proposée, dernière performance |
+| `src/seance/` | ordre des exercices, série proposée, dernière performance, recherche d'exercices |
 | `src/ecrans/`, `src/composants/` | ce qui s'affiche |
 | `exemples/` | programme fictif, qui sert aussi de modèle de fichier à importer |
 | `src/calculs/` | 1RM estimé, poids du corps, points des courbes, évolution, records |

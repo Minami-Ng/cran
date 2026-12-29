@@ -200,6 +200,11 @@ button[aria-current='step'] {
   color: var(--alerte);
 }
 
+/* Trois filtres par ligne, sur deux lignes : tout est visible sans faire glisser. */
+.filtres button {
+  flex: 1 0 30%;
+}
+
 .ligne {
   display: flex;
   width: 100%;

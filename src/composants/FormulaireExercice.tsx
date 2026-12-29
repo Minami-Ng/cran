@@ -2,11 +2,10 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import type { BaseCran } from '../base/base'
 import { enregistrerExercice, supprimerExercice, usageExercice } from '../base/programme'
+import { GROUPES, avecMajuscule } from '../modele/groupes'
 import type { Exercice, TypeCharge } from '../modele/types'
 import { TYPES_CHARGE } from '../modele/typesCharge'
 import { Compteur } from './Compteur'
-
-const GROUPES = ['jambes', 'mollets', 'dos', 'pectoraux', 'épaules', 'bras', 'tronc']
 
 interface Props {
   base: BaseCran
@@ -137,7 +136,7 @@ export function FormulaireExercice({ base, exercice, nomInitial = '', onEnregist
                 <option value="">Non précisé</option>
                 {groupes.map((g) => (
                   <option key={g} value={g}>
-                    {g[0]!.toUpperCase() + g.slice(1)}
+                    {avecMajuscule(g)}
                   </option>
                 ))}
               </select>

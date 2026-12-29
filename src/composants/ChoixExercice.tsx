@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import type { BaseCran } from '../base/base'
-import { simplifier } from '../calculs/texte'
+import { NOMS_FAMILLES, avecMajuscule } from '../modele/groupes'
 import type { Exercice } from '../modele/types'
+import { chercher } from '../seance/recherche'
 import { FormulaireExercice } from './FormulaireExercice'
 
 interface Props {
@@ -14,14 +15,15 @@ interface Props {
   onFermer: () => void
 }
 
+/** En dessous, la liste se parcourt d'un coup d'œil : le filtre par muscle ne ferait qu'encombrer. */
+const FILTRE_A_PARTIR_DE = 15
+
 /** Chercher un exercice, ou le créer s'il n'existe pas encore. */
 export function ChoixExercice({ base, titre, exercices, onChoix, onCree = onChoix, onFermer }: Props) {
   const [recherche, setRecherche] = useState('')
+  const [famille, setFamille] = useState<string | null>(null)
   const [creation, setCreation] = useState(false)
-  const cherche = simplifier(recherche)
-  const trouves = exercices
-    .filter((e) => [e.nom, ...e.alias].some((nom) => simplifier(nom).includes(cherche)))
-    .sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))
+  const trouves = chercher(exercices, recherche, famille)
 
   if (creation) {
     return (
@@ -31,6 +33,7 @@ export function ChoixExercice({ base, titre, exercices, onChoix, onCree = onChoi
         onEnregistre={(exercice) => {
           setCreation(false)
           setRecherche('')
+          setFamille(null)
           onCree(exercice)
         }}
         onFermer={() => setCreation(false)}
@@ -52,7 +55,17 @@ export function ChoixExercice({ base, titre, exercices, onChoix, onCree = onChoi
         value={recherche}
         onChange={(e) => setRecherche(e.target.value)}
       />
-      <div className="defile pile serree">
+      {exercices.length >= FILTRE_A_PARTIR_DE && (
+        <div className="puces filtres" role="group" aria-label="Filtrer par muscle">
+          {NOMS_FAMILLES.map((nom) => (
+            <button key={nom} aria-pressed={famille === nom} onClick={() => setFamille(famille === nom ? null : nom)}>
+              {avecMajuscule(nom)}
+            </button>
+          ))}
+        </div>
+      )}
+      {/* La clé remonte la liste en haut à chaque changement de filtre. */}
+      <div key={famille} className="defile pile serree">
         {trouves.map((e) => (
           <button key={e.id} className="ligne" onClick={() => onChoix(e)}>
             {e.nom}
