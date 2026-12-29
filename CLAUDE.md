@@ -51,6 +51,7 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 - Exercice « par côté » : un appui enregistre les deux côtés ; on peut les séparer s'ils diffèrent.
 - Variantes d'une séance (phase 1, phase 2) = modèles distincts, choisis à la main.
 - Import : « ajouter » complète sans rien effacer et sans doublon ; « restaurer » remplace tout.
+  Seule exception : un fichier de programme (sans séances) met à jour les modèles jamais modifiés dans l'app.
 
 ## Précisions sur les calculs (étape 2)
 - Record « 5 reps » = meilleure charge pour **au moins** 5 reps. À égalité, la première date est gardée.
@@ -60,8 +61,8 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 - Exercice en secondes : pas de 1RM estimé ; on suit la durée.
 - Une série notée d'un seul côté compte pour moitié dans le total de reps.
 - Une séance garde sa propre copie de la liste d'exercices : la modifier ne change pas le modèle.
-- Le type de charge d'un exercice ne doit plus changer dès qu'une série est notée (sinon l'historique se mélange) :
-  à garantir dans l'écran de modification, à l'étape 5.
+- Le type de charge et la mesure d'un exercice ne changent plus dès qu'une série est notée (sinon l'historique se
+  mélange). Contrôlé dans `src/base/programme.ts`.
 
 ## Précisions sur l'écran Séance (étape 3)
 - Série proposée = même rang que la dernière fois. Si la charge a été changée aujourd'hui alors qu'elle était
@@ -84,6 +85,15 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 - Sur iPhone, Safari et l'app installée ont chacun leurs données. Toujours ouvrir Cran depuis son icône.
   Supprimer l'icône efface les données : exporter avant.
 
+## Création dans l'app (étape 5)
+- Réglages > « Mes séances » et « Mes exercices ». On peut aussi créer un exercice depuis la recherche, en pleine séance.
+- Un modèle s'enregistre à chaque changement. Retirer un exercice s'annule ; supprimer un modèle se confirme, et ne
+  touche jamais aux séances déjà notées.
+- Un exercice utilisé quelque part ne se supprime pas. Deux exercices ne peuvent pas porter le même nom.
+- « Sans match : +1 série » se choisit à la main sur l'accueil, à chaque départ, et ne concerne que les exercices réglés
+  pour cela. « Refaire la dernière » repart toujours du nombre de séries normal.
+- Les anciens records sans date (`references`) sont importés, mais pas encore affichés : étape 6.
+
 ## Exemples de calcul attendus (fictifs)
 | Série | Résultat |
 |---|---|
@@ -97,8 +107,8 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 - [x] 1. Plan, règles, confidentialité
 - [x] 2. Modèle de données, calculs et tests
 - [x] 3. Écran Séance avec une première séance, sauvegarde JSON, en local sur PC
-- [ ] 4. GitHub, mise en ligne, installation sur iPhone
-- [ ] 5. Création et modification de séances dans l'app, autres modèles, import de l'historique
+- [x] 4. GitHub, mise en ligne, installation sur iPhone
+- [ ] 5. Création et modification de séances dans l'app, autres modèles : fait. Import de l'historique : en attente des notes
 - [ ] 6. Progression et records
 - [ ] 7. Historique, réglages, export CSV, rappel de sauvegarde, finitions
 
@@ -117,7 +127,7 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 | Dossier | Contenu |
 |---|---|
 | `src/modele/` | description des données, types de charge, contrôle d'une série |
-| `src/base/` | base locale `cran-base`, séances, export et import JSON |
+| `src/base/` | base locale `cran-base`, séances, programme (exercices et modèles), export et import JSON |
 | `src/seance/` | ordre des exercices, série proposée, dernière performance |
 | `src/ecrans/`, `src/composants/` | ce qui s'affiche |
 | `exemples/` | programme fictif, qui sert aussi de modèle de fichier à importer |

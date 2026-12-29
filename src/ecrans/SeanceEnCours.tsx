@@ -142,6 +142,7 @@ export function SeanceEnCours({ base, etat, onTerminee }: Props) {
   if (feuille) {
     return (
       <ChoixExercice
+        base={base}
         titre={feuille.type === 'ajouter' ? 'Ajouter un exercice' : 'Remplacer par'}
         exercices={[...exercices.values()]}
         onChoix={(e) => executer(() => choisirExercice(e))}

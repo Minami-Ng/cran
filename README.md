@@ -9,7 +9,8 @@ Un carnet de musculation personnel, pensé pour être utilisé d'une main entre 
 - savoir clairement si l'on progresse sur un exercice.
 
 ## État du projet
-En construction. L'écran Séance et la sauvegarde sont utilisables. Les courbes et l'historique arrivent ensuite.
+En construction. On peut créer ses exercices et ses séances, les noter et les sauvegarder.
+Les courbes et l'historique arrivent ensuite.
 
 L'app : https://minami-ng.github.io/cran/
 

@@ -17,7 +17,7 @@ export interface Contenu {
 
 const TABLES = ['exercices', 'modeles', 'seances', 'series', 'pesees', 'references'] as const
 export type NomTable = (typeof TABLES)[number]
-export type Bilan = Record<NomTable, number>
+export type Bilan = Record<NomTable, number> & { modelesMisAJour?: number }
 
 /** Erreur dont le message est destiné à être lu à l'écran. */
 export class ErreurFichier extends Error {}
@@ -35,8 +35,13 @@ const estTexte = (v: unknown): v is string => typeof v === 'string' && v !== ''
 const estPositif = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0
 const estDate = (v: unknown): boolean =>
   estTexte(v) && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v))
+const estTexteOuAbsent = (v: unknown): boolean => v === undefined || typeof v === 'string'
 const estPrevu = (v: unknown): boolean =>
-  estObjet(v) && estTexte(v.exerciceId) && estPositif(v.series) && estPositif(v.cibleMin) && estPositif(v.cibleMax)
+  estObjet(v) &&
+  estTexte(v.exerciceId) &&
+  [v.series, v.cibleMin, v.cibleMax].every((n) => estPositif(n) && Number.isInteger(n)) &&
+  (v.chargeDepart === undefined || estPositif(v.chargeDepart)) &&
+  [v.effort, v.tempo, v.consigne].every(estTexteOuAbsent)
 
 const CONTROLES: Record<NomTable, (o: Objet) => boolean> = {
   exercices: (o) =>
@@ -51,11 +56,17 @@ const CONTROLES: Record<NomTable, (o: Objet) => boolean> = {
     typeof o.parCote === 'boolean' &&
     estPositif(o.pas),
   modeles: (o) =>
-    estTexte(o.id) && estTexte(o.nom) && Array.isArray(o.exercices) && o.exercices.every(estPrevu),
+    estTexte(o.id) &&
+    estTexte(o.nom) &&
+    estTexteOuAbsent(o.rappel) &&
+    Array.isArray(o.exercices) &&
+    o.exercices.every(estPrevu),
   seances: (o) =>
     estTexte(o.id) &&
     estDate(o.date) &&
     estTexte(o.nom) &&
+    estTexteOuAbsent(o.rappel) &&
+    estTexteOuAbsent(o.note) &&
     typeof o.terminee === 'boolean' &&
     Array.isArray(o.exercices) &&
     o.exercices.every(estPrevu),
@@ -67,7 +78,12 @@ const CONTROLES: Record<NomTable, (o: Objet) => boolean> = {
     typeof o.echauffement === 'boolean' &&
     (o.cote === undefined || o.cote === 'gauche' || o.cote === 'droite'),
   pesees: (o) => estDate(o.date) && estPositif(o.valeur),
-  references: (o) => estTexte(o.id) && estTexte(o.exerciceId) && estTexte(o.source) && estPositif(o.reps),
+  references: (o) =>
+    estTexte(o.id) &&
+    estTexte(o.exerciceId) &&
+    estTexte(o.source) &&
+    estPositif(o.reps) &&
+    [o.charge, o.series].every((n) => n === undefined || estPositif(n)),
 }
 
 /** Lit et contrôle un fichier. Lève une ErreurFichier au premier problème. */
@@ -114,7 +130,11 @@ function verifierLiens(contenu: Contenu, exercices: Map<string, Exercice>, seanc
   }
 }
 
-/** Ajoute ce qui manque, sans jamais modifier ni effacer l'existant. Renvoie ce qui a été ajouté. */
+/**
+ * Ajoute ce qui manque, sans rien effacer ni toucher à ce qui a été noté ou modifié dans l'app.
+ * Seule mise à jour possible : un fichier de programme (sans séances) remplace les modèles
+ * de même identifiant qui n'ont jamais été modifiés dans l'app. Renvoie ce qui a changé.
+ */
 export async function ajouterContenu(base: BaseCran, contenu: Contenu): Promise<Bilan> {
   return base.transaction('rw', TABLES.map((t) => base[t]), async () => {
     const [exercices, seances] = await Promise.all([base.exercices.toArray(), base.seances.toArray()])
@@ -136,8 +156,19 @@ export async function ajouterContenu(base: BaseCran, contenu: Contenu): Promise<
       await base.table(table).bulkAdd(aEcrire)
       bilan[table] = nouveaux.length
     }
+    if (contenu.seances.length === 0) bilan.modelesMisAJour = await mettreAJourModeles(base, contenu.modeles)
     return bilan
   })
+}
+
+async function mettreAJourModeles(base: BaseCran, modeles: ModeleSeance[]): Promise<number> {
+  const actuels = new Map((await base.modeles.toArray()).map((m) => [m.id, m]))
+  const changes = modeles.filter((m) => {
+    const actuel = actuels.get(m.id)!
+    return actuel.modifieLe === undefined && JSON.stringify(actuel) !== JSON.stringify(m)
+  })
+  await base.modeles.bulkPut(changes)
+  return changes.length
 }
 
 /** Remplace toutes les données par celles du fichier. En cas d'erreur, rien n'est effacé. */

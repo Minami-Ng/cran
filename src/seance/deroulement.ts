@@ -146,7 +146,15 @@ export function remplacer(
   const prevu = liste[index]!
   const cible =
     ancien.mesure === nouveau.mesure
-      ? { series: prevu.series, cibleMin: prevu.cibleMin, cibleMax: prevu.cibleMax, effort: prevu.effort }
+      ? {
+          series: prevu.series,
+          cibleMin: prevu.cibleMin,
+          cibleMax: prevu.cibleMax,
+          effort: prevu.effort,
+          // Sans cela, « Refaire la dernière » garderait pour toujours la série d'une semaine sans match.
+          serieEnPlus: prevu.serieEnPlus,
+          serieAjoutee: prevu.serieAjoutee,
+        }
       : CIBLE_PAR_DEFAUT[nouveau.mesure]
   const remplacant: ExerciceDeSeance = {
     exerciceId: nouveau.id,

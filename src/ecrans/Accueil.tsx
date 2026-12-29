@@ -1,11 +1,14 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { useState } from 'react'
 import type { SeanceTerminee } from '../App'
 import type { BaseCran } from '../base/base'
-import { demarrerSeance } from '../base/seances'
+import { creerModele } from '../base/programme'
+import { demarrerSeance, type Depart } from '../base/seances'
 import { dateDuJour } from '../calculs/dates'
 import { formaterDate } from '../calculs/format'
+import { EditeurModele } from '../composants/EditeurModele'
 import { ImportFichier } from '../composants/ImportFichier'
-import type { ExerciceDeSeance } from '../modele/types'
+import type { ModeleSeance } from '../modele/types'
 
 interface Props {
   base: BaseCran
@@ -22,6 +25,8 @@ const aInstaller = () =>
 
 /** Écran d'ouverture quand aucune séance n'est en cours. */
 export function Accueil({ base, terminee, onDepart }: Props) {
+  const [edition, setEdition] = useState<ModeleSeance | null>(null)
+  const [semaineSansMatch, setSemaineSansMatch] = useState(false)
   const donnees = useLiveQuery(async () => {
     const [modeles, seances, nombreExercices] = await Promise.all([
       base.modeles.orderBy('nom').toArray(),
@@ -32,16 +37,22 @@ export function Accueil({ base, terminee, onDepart }: Props) {
       .filter((s) => s.exercices.length > 0)
       .sort((a, b) => a.date.localeCompare(b.date) || (a.creeLe ?? 0) - (b.creeLe ?? 0))
       .at(-1)
-    return { modeles, derniere, nombreExercices }
+    return { modeles: modeles.filter((m) => m.exercices.length > 0), derniere, nombreExercices }
   }, [base])
   if (!donnees) return <main className="ecran" />
 
-  const { modeles, derniere, nombreExercices } = donnees
+  if (edition) return <EditeurModele base={base} modele={edition} onFermer={() => setEdition(null)} />
 
-  async function demarrer(nom: string, exercices: ExerciceDeSeance[], rappel?: string) {
+  const { modeles, derniere, nombreExercices } = donnees
+  const avecSerieEnPlus = [...modeles, ...(derniere ? [derniere] : [])].some((s) =>
+    s.exercices.some((e) => e.serieEnPlus),
+  )
+  const creer = async () => setEdition(await creerModele(base))
+
+  async function demarrer(depart: Depart) {
     // Demande au navigateur de ne pas effacer les données pour gagner de la place.
     void navigator.storage?.persist?.()
-    await demarrerSeance(base, nom, exercices, rappel)
+    await demarrerSeance(base, { ...depart, semaineSansMatch })
     onDepart()
   }
 
@@ -70,29 +81,47 @@ export function Accueil({ base, terminee, onDepart }: Props) {
         )}
         {nombreExercices === 0 && (
           <p className="discret">
-            Commence par importer ton programme : c'est un fichier .json qui contient tes exercices et tes séances.
+            Commence par importer ton programme, un fichier .json qui contient tes exercices et tes séances. Tu peux
+            aussi créer ta première séance ici.
           </p>
         )}
       </div>
 
       <div className="bas pile">
         {nombreExercices === 0 ? (
-          <ImportFichier base={base} libelle="Importer mon programme" principal />
+          <>
+            <button onClick={creer}>Créer une séance</button>
+            <ImportFichier base={base} libelle="Importer mon programme" principal />
+          </>
         ) : (
           <>
-            <button className="discret" onClick={() => demarrer('Séance libre', [])}>
-              Séance vide
-            </button>
             {derniere && (
-              <button onClick={() => demarrer(derniere.nom, derniere.exercices, derniere.rappel)}>
+              <button onClick={() => demarrer(derniere)}>
                 Refaire la dernière : {derniere.nom} ({formaterDate(derniere.date, dateDuJour())})
               </button>
             )}
+            <div className="puces">
+              <button onClick={() => demarrer({ nom: 'Séance libre', exercices: [] })}>Séance vide</button>
+              {avecSerieEnPlus && (
+                <button aria-pressed={semaineSansMatch} onClick={() => setSemaineSansMatch(!semaineSansMatch)}>
+                  Sans match : +1 série
+                </button>
+              )}
+            </div>
             {modeles.map((m) => (
-              <button key={m.id} className="principal" onClick={() => demarrer(m.nom, m.exercices, m.rappel)}>
+              <button
+                key={m.id}
+                className={modeles.length === 1 ? 'principal' : 'modele'}
+                onClick={() => demarrer({ ...m, modeleId: m.id })}
+              >
                 {m.nom}
               </button>
             ))}
+            {modeles.length === 0 && (
+              <button className="principal" onClick={creer}>
+                Créer une séance
+              </button>
+            )}
           </>
         )}
       </div>

@@ -44,6 +44,8 @@ export interface ExercicePrevu {
   chargeDepart?: number
   /** Vrai si l'exercice suivant s'enchaîne sans repos (A1 puis A2). */
   enchaineAvecSuivant?: boolean
+  /** Vrai si l'exercice gagne une série quand « Semaine sans match » est activé au démarrage. */
+  serieEnPlus?: boolean
 }
 
 export interface ModeleSeance {
@@ -52,12 +54,16 @@ export interface ModeleSeance {
   /** Affiché avant la première série. Exemple : rappel de l'échauffement. */
   rappel?: string
   exercices: ExercicePrevu[]
+  /** Dernière modification faite dans l'app. Absent = tel qu'importé d'un fichier. */
+  modifieLe?: number
 }
 
 /** Un exercice dans une séance en cours ou passée. Un même exercice n'y figure qu'une fois. */
 export interface ExerciceDeSeance extends ExercicePrevu {
   /** Vrai si l'exercice a été passé ce jour-là. */
   passe?: boolean
+  /** Vrai si `series` compte déjà la série en plus d'une semaine sans match. */
+  serieAjoutee?: boolean
 }
 
 export interface Seance {
@@ -65,6 +71,8 @@ export interface Seance {
   date: DateJour
   /** Moment de création, en millisecondes : départage deux séances du même jour. */
   creeLe?: number
+  /** Modèle d'origine, s'il y en a un. */
+  modeleId?: string
   nom: string
   /** Rappel repris du modèle, affiché avant la première série (échauffement...). */
   rappel?: string

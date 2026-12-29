@@ -15,6 +15,7 @@ function decrire(b: Bilan): string {
   const parties = [
     b.exercices && pluriel(b.exercices, 'exercice'),
     b.modeles && `${pluriel(b.modeles, 'modèle')} de séance`,
+    b.modelesMisAJour && `${b.modelesMisAJour} modèle${b.modelesMisAJour > 1 ? 's' : ''} mis à jour`,
     b.seances && pluriel(b.seances, 'séance'),
     b.series && pluriel(b.series, 'série'),
     b.pesees && pluriel(b.pesees, 'pesée'),

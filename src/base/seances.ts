@@ -2,13 +2,18 @@ import { dateDuJour } from '../calculs/dates'
 import type { ExerciceDeSeance, Exercice, Seance, Serie } from '../modele/types'
 import type { BaseCran } from './base'
 
+export interface Depart {
+  nom: string
+  exercices: ExerciceDeSeance[]
+  rappel?: string
+  modeleId?: string
+  /** Ajoute une série aux exercices prévus pour cela. */
+  semaineSansMatch?: boolean
+}
+
 /** Démarre une séance, sauf s'il y en a déjà une en cours : dans ce cas, c'est elle qui continue. */
-export async function demarrerSeance(
-  base: BaseCran,
-  nom: string,
-  exercices: ExerciceDeSeance[],
-  rappel?: string,
-): Promise<void> {
+export async function demarrerSeance(base: BaseCran, depart: Depart): Promise<void> {
+  const { nom, exercices, rappel, modeleId, semaineSansMatch = false } = depart
   await base.transaction('rw', base.seances, async () => {
     if (await seanceEnCours(base)) return
     await base.seances.add({
@@ -17,7 +22,13 @@ export async function demarrerSeance(
       creeLe: Date.now(),
       nom,
       rappel,
-      exercices: exercices.map(({ passe: _passe, ...prevu }) => prevu),
+      modeleId,
+      exercices: exercices.map(({ passe: _passe, serieAjoutee, ...prevu }) => {
+        const series = prevu.series - (serieAjoutee ? 1 : 0)
+        return semaineSansMatch && prevu.serieEnPlus
+          ? { ...prevu, series: series + 1, serieAjoutee: true }
+          : { ...prevu, series }
+      }),
       terminee: false,
     })
   })

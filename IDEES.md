@@ -16,3 +16,4 @@ Rien ici n'est prévu dans la première version. On y revient quand l'essentiel 
 - Lien avec Apple Santé.
 - Vidéos d'exercices.
 - Bilan de forme du matin et charge d'entraînement hebdomadaire.
+- Dupliquer une séance pour en faire une variante.
