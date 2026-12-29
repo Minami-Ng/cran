@@ -75,6 +75,15 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 - Dans une app vide, un import rend tout tel quel, séance en cours comprise.
 - Les données sont rangées par adresse : celles de `localhost` ne suivent pas sur le site publié.
 
+## Mise en ligne (étape 4)
+- Envoyer `main` sur GitHub publie le site : `.github/workflows/mise-en-ligne.yml` contrôle les types, lance les
+  tests, puis publie. Si une vérification échoue, l'ancienne version reste en ligne.
+- Une nouvelle version s'installe en silence et s'affiche au lancement suivant, jamais pendant une séance.
+- Le site publié ne peut communiquer avec aucun autre site (politique de sécurité dans `vite.config.ts`).
+  Toute bibliothèque qui charge quelque chose ailleurs sera donc bloquée : c'est voulu.
+- Sur iPhone, Safari et l'app installée ont chacun leurs données. Toujours ouvrir Cran depuis son icône.
+  Supprimer l'icône efface les données : exporter avant.
+
 ## Exemples de calcul attendus (fictifs)
 | Série | Résultat |
 |---|---|
@@ -100,6 +109,8 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 | `npm run dev` | ouvre l'app en local : http://localhost:5173/cran/ |
 | `npm test` | lance les tests |
 | `npm run build` | fabrique la version à publier dans `dist/` |
+| `npm run preview` | essaie cette version, mode hors ligne compris : http://localhost:4173/cran/ |
+| `python outils/icones.py` | redessine les icônes |
 | `npm run verifier` | contrôle les types puis lance les tests ; à faire avant chaque commit |
 
 ## Où se trouve quoi

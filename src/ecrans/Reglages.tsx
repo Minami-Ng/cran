@@ -27,6 +27,10 @@ export function Reglages({ base }: { base: BaseCran }) {
     const [seances, series] = await Promise.all([base.seances.count(), base.series.count()])
     return { seances, series }
   }, [base])
+  const horsLigne = useLiveQuery(
+    async () => Boolean((await navigator.serviceWorker?.getRegistration())?.active),
+    [],
+  )
   const protege = useLiveQuery(async () => (await navigator.storage?.persisted?.()) ?? false, [])
 
   async function sauvegarder() {
@@ -58,7 +62,15 @@ export function Reglages({ base }: { base: BaseCran }) {
             {message}
           </p>
           <ImportFichier base={base} libelle="Importer un fichier" />
-          <p className="discret petit">
+        </section>
+        <section className="pile">
+          <h2>Sur cet appareil</h2>
+          <p className="discret">
+            {horsLigne
+              ? 'Prêt à fonctionner sans réseau.'
+              : "Pas encore prêt à fonctionner sans réseau : ouvre l'app une fois avec du réseau."}
+          </p>
+          <p className="discret">
             {protege
               ? 'Stockage protégé : le navigateur ne supprimera pas tes données pour faire de la place.'
               : "Stockage non protégé pour l'instant : le navigateur pourrait supprimer tes données s'il manque de place."}

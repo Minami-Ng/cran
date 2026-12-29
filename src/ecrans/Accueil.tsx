@@ -13,6 +13,13 @@ interface Props {
   onDepart: () => void
 }
 
+/**
+ * Vrai sur iPhone dans Safari, avant l'installation. Safari et l'app installée ont chacun leurs données :
+ * une séance notée ici n'apparaîtrait pas dans l'app.
+ */
+const aInstaller = () =>
+  /iPhone|iPad/.test(navigator.userAgent) && !window.matchMedia('(display-mode: standalone)').matches
+
 /** Écran d'ouverture quand aucune séance n'est en cours. */
 export function Accueil({ base, terminee, onDepart }: Props) {
   const donnees = useLiveQuery(async () => {
@@ -52,6 +59,13 @@ export function Accueil({ base, terminee, onDepart }: Props) {
             {terminee.nombre > 0 && (
               <button onClick={() => base.seances.update(terminee.id, { terminee: false })}>Reprendre</button>
             )}
+          </div>
+        )}
+        {aInstaller() && (
+          <div className="carte pile serree">
+            <h2>Installe d'abord Cran</h2>
+            <p>Touche Partager, puis « Sur l'écran d'accueil », et ouvre l'app depuis son icône.</p>
+            <p className="discret">Ce que tu notes ici, dans Safari, n'apparaîtra pas dans l'app installée.</p>
           </div>
         )}
         {nombreExercices === 0 && (

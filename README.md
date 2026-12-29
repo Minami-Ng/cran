@@ -9,7 +9,16 @@ Un carnet de musculation personnel, pensé pour être utilisé d'une main entre 
 - savoir clairement si l'on progresse sur un exercice.
 
 ## État du projet
-En construction. L'écran Séance et la sauvegarde fonctionnent en local. Le site et l'installation sur iPhone arrivent ensuite.
+En construction. L'écran Séance et la sauvegarde sont utilisables. Les courbes et l'historique arrivent ensuite.
+
+L'app : https://minami-ng.github.io/cran/
+
+## Installer sur iPhone
+1. Ouvrir l'adresse ci-dessus dans Safari.
+2. Toucher Partager, puis « Sur l'écran d'accueil ».
+3. Ouvrir Cran depuis son icône, une première fois avec du réseau. L'app marche ensuite hors ligne.
+
+Supprimer l'icône efface les données : exportez-les d'abord depuis les réglages.
 
 ## Vos données restent chez vous
 - Pas de compte, pas de serveur, pas de traceur.
