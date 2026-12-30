@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { App } from '../App'
 import { BaseCran } from '../base/base'
 import { exercice, seance, serie } from '../fictif'
-import { DELAI_ANTI_REBOND } from './SeanceEnCours'
+import { DELAI_ANTI_REBOND } from '../composants/Series'
 
 const J = '2026-01-06'
 let base: BaseCran

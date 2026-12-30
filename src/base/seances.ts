@@ -1,5 +1,6 @@
 import { dateDuJour } from '../calculs/dates'
 import type { ExerciceDeSeance, Exercice, Seance, Serie } from '../modele/types'
+import { problemeDate, problemeSerie } from '../modele/validation'
 import type { BaseCran } from './base'
 
 export interface Depart {
@@ -46,6 +47,37 @@ export async function terminerSeance(base: BaseCran, seanceId: string): Promise<
     if (nombre === 0) await base.seances.delete(seanceId)
     else await base.seances.update(seanceId, { terminee: true })
     return nombre
+  })
+}
+
+/** Enregistre une série corrigée, après les mêmes contrôles qu'une nouvelle. */
+export async function corrigerSerie(base: BaseCran, serie: Serie): Promise<void> {
+  await base.transaction('rw', base.exercices, base.series, async () => {
+    const exercice = await base.exercices.get(serie.exerciceId)
+    if (!exercice) throw new Error('Exercice introuvable.')
+    const probleme = problemeSerie(exercice, serie)
+    if (probleme) throw new Error(probleme)
+    await base.series.put(serie)
+  })
+}
+
+/** Change la date, le nom ou la note d'une séance passée. */
+export async function modifierSeance(
+  base: BaseCran,
+  id: string,
+  modif: Partial<Pick<Seance, 'date' | 'nom' | 'note'>>,
+): Promise<void> {
+  const probleme = modif.date === undefined ? null : problemeDate(modif.date, dateDuJour())
+  if (probleme) throw new Error(probleme)
+  if (modif.nom !== undefined && !modif.nom.trim()) throw new Error('Donne un nom à la séance.')
+  await base.seances.update(id, modif)
+}
+
+/** Supprime une séance et toutes ses séries. */
+export async function supprimerSeance(base: BaseCran, id: string): Promise<void> {
+  await base.transaction('rw', base.seances, base.series, async () => {
+    await base.series.where('seanceId').equals(id).delete()
+    await base.seances.delete(id)
   })
 }
 

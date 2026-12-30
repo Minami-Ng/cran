@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { BaseCran } from '../base/base'
+import { noterSauvegarde } from '../base/rappel'
 import {
   ErreurFichier,
   ajouterContenu,
@@ -60,6 +61,7 @@ export function ImportFichier({ base, libelle, principal }: { base: BaseCran; li
       const [exercices, seances] = await Promise.all([base.exercices.count(), base.seances.count()])
       if (exercices === 0 && seances === 0) {
         setMessage({ texte: `Importé : ${decrire(await ajouterContenu(base, lu))}.` })
+        noterSauvegarde() // le fichier contient tout ce qu'il y a dans l'app
       } else {
         setSeancesActuelles(seances)
         setContenu(lu)
@@ -69,6 +71,7 @@ export function ImportFichier({ base, libelle, principal }: { base: BaseCran; li
   const appliquer = (action: typeof ajouterContenu, verbe: string) =>
     essayer(async () => {
       const bilan = await action(base, contenu!)
+      if (action === remplacerTout) noterSauvegarde()
       setContenu(null)
       setMessage({ texte: `${verbe} : ${decrire(bilan)}.` })
     })

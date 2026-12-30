@@ -1,15 +1,15 @@
 import { useRef, useState } from 'react'
 import type { SeanceTerminee } from '../App'
 import { enregistrerSerie, type BaseCran } from '../base/base'
-import { terminerSeance, type EtatSeance } from '../base/seances'
+import { corrigerSerie, terminerSeance, type EtatSeance } from '../base/seances'
 import { dateDuJour } from '../calculs/dates'
 import { formaterDate, resumerSeries } from '../calculs/format'
 import { estNouveauRecord } from '../calculs/records'
 import { ChoixExercice } from '../composants/ChoixExercice'
 import { ListeExercices } from '../composants/ListeExercices'
-import { SaisieSerie } from '../composants/SaisieSerie'
+import { CorrectionSerie, DELAI_ANTI_REBOND, GrilleSeries, NouvelleSerie } from '../composants/Series'
 import type { Exercice, ExerciceDeSeance, Serie } from '../modele/types'
-import { problemeSerie } from '../modele/validation'
+import { chargeObligatoire } from '../modele/validation'
 import {
   ajouter,
   apresSerie,
@@ -23,9 +23,6 @@ import {
   restantes,
 } from '../seance/deroulement'
 import { dernierePerformance, preremplir, type Saisie } from '../seance/preremplissage'
-
-/** Un second appui plus rapide que cela est un rebond du doigt, pas une nouvelle série. */
-export const DELAI_ANTI_REBOND = 600
 
 interface Info {
   texte: string
@@ -183,8 +180,7 @@ export function SeanceEnCours({ base, etat, onTerminee }: Props) {
 
   async function valider(saisie: Saisie, echauffement: boolean) {
     if (!exercice) return
-    const chargeObligatoire = !['sans-charge', 'poids-du-corps', 'assiste'].includes(exercice.typeCharge)
-    if (chargeObligatoire && saisie.charge === undefined) {
+    if (chargeObligatoire(exercice) && saisie.charge === undefined) {
       setInfo({ texte: "Indique d'abord la charge.", erreur: true })
       return
     }
@@ -214,12 +210,9 @@ export function SeanceEnCours({ base, etat, onTerminee }: Props) {
     })
   }
 
-  async function corriger(avant: Serie, modification: Partial<Serie>) {
-    if (!exercice || !correction) return
-    const corrigee = { ...avant, ...modification }
-    const probleme = problemeSerie(exercice, corrigee)
-    if (probleme) throw new Error(probleme)
-    await base.series.put(corrigee)
+  async function corriger(corrigee: Serie) {
+    if (!correction) return
+    await corrigerSerie(base, corrigee)
     setInfo({ texte: 'Série corrigée', annuler: () => base.series.put(correction) })
   }
 
@@ -233,25 +226,14 @@ export function SeanceEnCours({ base, etat, onTerminee }: Props) {
   let panneau
   if (aCorriger) {
     panneau = (
-      <>
-        <SaisieSerie
-          exercice={exercice}
-          saisie={{ charge: aCorriger.charge, quantite: aCorriger.reps ?? aCorriger.secondes ?? 1 }}
-          onChange={({ charge, quantite }) =>
-            executer(() =>
-              corriger(aCorriger, { ...(charge !== undefined && { charge }), [exercice.mesure]: quantite }),
-            )
-          }
-        />
-        <div className="puces">
-          <button className="danger" onClick={() => executer(() => supprimer(aCorriger))}>
-            Supprimer la série
-          </button>
-        </div>
-        <button className="principal" onClick={principal(() => setCorrection(null))}>
-          Correction terminée
-        </button>
-      </>
+      <CorrectionSerie
+        key={aCorriger.id}
+        exercice={exercice}
+        serie={aCorriger}
+        onModifier={(corrigee) => executer(() => corriger(corrigee))}
+        onSupprimer={() => executer(() => supprimer(aCorriger))}
+        onFini={principal(() => setCorrection(null))}
+      />
     )
   } else if (fini) {
     panneau = (
@@ -309,6 +291,12 @@ export function SeanceEnCours({ base, etat, onTerminee }: Props) {
       </header>
 
       <div className="defile">
+        {seance.date !== dateDuJour() && (
+          <div className="carte rangee">
+            <span>Séance commencée le {formaterDate(seance.date, dateDuJour())}.</span>
+            <button onClick={() => executer(terminer)}>Terminer</button>
+          </div>
+        )}
         {duJour.length === 0 && seance.rappel && <p className="carte">{seance.rappel}</p>}
         <h1>{exercice.nom}</h1>
         <p className="cible">{texteCible(exercice, prevu)}</p>
@@ -324,7 +312,7 @@ export function SeanceEnCours({ base, etat, onTerminee }: Props) {
         )}
         <Conseils prevu={prevu} />
         {prevu.passe && <p className="discret">Exercice passé aujourd'hui.</p>}
-        <SeriesDuJour
+        <GrilleSeries
           exercice={exercice}
           series={faites}
           selection={aCorriger?.id}
@@ -360,53 +348,6 @@ export function SeanceEnCours({ base, etat, onTerminee }: Props) {
   )
 }
 
-function NouvelleSerie(props: {
-  exercice: Exercice
-  initiale: Saisie
-  libelle: string
-  separe: boolean
-  /** Absent quand il reste un côté à faire : on ne change pas en cours de route. */
-  onSeparer?: () => void
-  onModifier: () => void
-  onValider: (saisie: Saisie, echauffement: boolean) => void
-}) {
-  const { exercice, initiale } = props
-  const chargeZero = exercice.typeCharge === 'poids-du-corps' || exercice.typeCharge === 'assiste'
-  const [saisie, setSaisie] = useState<Saisie>({
-    ...initiale,
-    charge: initiale.charge ?? (chargeZero ? 0 : undefined),
-  })
-  const [echauffement, setEchauffement] = useState(false)
-
-  return (
-    <>
-      <SaisieSerie
-        exercice={exercice}
-        saisie={saisie}
-        onChange={(nouvelle) => {
-          setSaisie(nouvelle)
-          props.onModifier()
-        }}
-      />
-      <div className="puces">
-        {exercice.typeCharge !== 'sans-charge' && (
-          <button aria-pressed={echauffement} onClick={() => setEchauffement(!echauffement)}>
-            Échauffement
-          </button>
-        )}
-        {exercice.parCote && props.onSeparer && (
-          <button aria-pressed={props.separe} onClick={props.onSeparer}>
-            Côtés séparés
-          </button>
-        )}
-      </div>
-      <button className="principal" onClick={() => props.onValider(saisie, echauffement)}>
-        {echauffement ? "Valider l'échauffement" : props.libelle}
-      </button>
-    </>
-  )
-}
-
 /** Exemple : « 3 séries de 3 à 5 reps · RIR 2 · tempo 3-1-1-0 ». */
 function texteCible(exercice: Exercice, prevu: ExerciceDeSeance): string {
   const { series, cibleMin, cibleMax, effort, tempo } = prevu
@@ -437,31 +378,5 @@ function Conseils({ prevu: { effort, tempo, consigne } }: { prevu: ExerciceDeSea
         </details>
       )}
     </>
-  )
-}
-
-function SeriesDuJour(props: {
-  exercice: Exercice
-  series: Serie[]
-  selection?: string
-  onChoisir: (serie: Serie) => void
-}) {
-  const rangs = parRang(props.series)
-  return (
-    <div className="series">
-      {props.series.map((serie) => {
-        const nom = serie.echauffement ? 'Échauffement' : `Série ${rangs.findIndex((r) => r.includes(serie)) + 1}`
-        return (
-          <button
-            key={serie.id}
-            aria-pressed={serie.id === props.selection}
-            onClick={() => props.onChoisir(serie)}
-          >
-            <span className="discret petit">{nom}</span>
-            <span>{resumerSeries(props.exercice, [serie])}</span>
-          </button>
-        )
-      })}
-    </div>
   )
 }

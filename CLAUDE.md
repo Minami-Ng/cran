@@ -110,6 +110,22 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 - Anciens records sans date (`references`) : affichés pour mémoire, hors courbes et hors records.
 - Une baisse s'affiche sans couleur d'alerte ni commentaire.
 
+## Historique et sauvegarde (étape 7)
+- Onglet « Historique » : séances terminées par mois, la plus récente d'abord. Avec un filtre par exercice, chaque ligne
+  montre ce qui a été fait ce jour-là.
+- Fiche d'une séance : toucher une série pour la corriger, « + Série » pour en ajouter une oubliée, changer la note, le
+  nom ou la date (jamais dans le futur). Une correction s'annule ; une suppression se confirme par un second appui.
+- Une séance commencée un autre jour se signale en haut de l'écran Séance, avec un bouton pour la terminer.
+- Poids du corps (Réglages) : une pesée par jour, entre 20 et 300 kg.
+- Rappel de sauvegarde, sur l'accueil seulement : 14 jours depuis la dernière sauvegarde (ou depuis la première séance
+  notée dans l'app) **et** au moins une nouvelle séance. Une pause ne déclenche rien. Aucune notification.
+- La date de la dernière sauvegarde est dans `localStorage` (`cran-derniere-sauvegarde`) : elle concerne l'appareil et
+  ne part pas dans le fichier. Restaurer un fichier compte comme une sauvegarde ; exporter un CSV, non.
+- CSV : point-virgule, virgule décimale, UTF-8 avec marque de début, une ligne par série, échauffements compris.
+  Une gauche et une droite portent le même numéro de série.
+- Un effet React ne doit rien renvoyer d'autre qu'une fonction : `scrollIntoView` renvoie une promesse dans les
+  navigateurs récents, et une flèche sans accolades fait alors planter l'écran.
+
 ## Exemples de calcul attendus (fictifs)
 | Série | Résultat |
 |---|---|
@@ -126,7 +142,7 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 - [x] 4. GitHub, mise en ligne, installation sur iPhone
 - [ ] 5. Création et modification de séances dans l'app, autres modèles : fait. Import de l'historique : en attente des notes
 - [x] 6. Progression et records
-- [ ] 7. Historique, réglages, export CSV, rappel de sauvegarde, finitions
+- [x] 7. Historique, réglages, export CSV, rappel de sauvegarde, finitions
 
 ## Commandes
 | Commande | Effet |
@@ -143,10 +159,10 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 | Dossier | Contenu |
 |---|---|
 | `src/modele/` | description des données, types de charge, contrôle d'une série |
-| `src/base/` | base locale `cran-base`, séances, programme (exercices et modèles), export et import JSON |
+| `src/base/` | base locale `cran-base`, séances, programme (exercices et modèles), pesées, sauvegarde JSON, export CSV, rappel |
 | `src/seance/` | ordre des exercices, série proposée, dernière performance, recherche d'exercices |
 | `src/ecrans/`, `src/composants/` | ce qui s'affiche |
 | `exemples/` | programme fictif, qui sert aussi de modèle de fichier à importer |
-| `src/calculs/` | 1RM estimé, poids du corps, points et axes des courbes, évolution, records, textes affichés |
+| `src/calculs/` | 1RM estimé, poids du corps, points et axes des courbes, évolution, records, historique par mois, textes affichés |
 | `src/fictif.ts` | données fictives pour les tests |
 | `donnees-privees/*.test.ts` | tests privés, lancés seulement sur le PC |

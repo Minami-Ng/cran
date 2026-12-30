@@ -5,6 +5,7 @@ import { dateDuJour, parDate } from '../calculs/dates'
 import { formaterDate, resumerSeries } from '../calculs/format'
 import { nomIndicateur, texteEcart, texteReference } from '../calculs/libelles'
 import { chercher } from '../seance/recherche'
+import { useDefilement } from '../composants/defilement'
 import { FicheExercice } from './FicheExercice'
 import { suivre, type Suivi } from '../calculs/suivi'
 
@@ -15,6 +16,7 @@ const RECHERCHE_A_PARTIR_DE = 12
 export function Progression({ base }: { base: BaseCran }) {
   const [choisi, setChoisi] = useState<string | null>(null)
   const [recherche, setRecherche] = useState('')
+  const { attributs } = useDefilement()
   const donnees = useLiveQuery(
     () =>
       base.transaction('r', base.exercices, base.seances, base.series, base.pesees, base.references, async () => {
@@ -71,7 +73,7 @@ export function Progression({ base }: { base: BaseCran }) {
           onChange={(e) => setRecherche(e.target.value)}
         />
       )}
-      <div className="defile pile serree">
+      <div className="defile pile serree" {...attributs}>
         {enCoursAvecSeries && (
           <p className="discret">La séance en cours s'ajoutera ici une fois terminée.</p>
         )}

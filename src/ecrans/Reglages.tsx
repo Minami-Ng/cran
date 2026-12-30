@@ -1,43 +1,35 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import type { BaseCran } from '../base/base'
+import { partagerCsv, sauvegarder } from '../base/partage'
 import { creerModele } from '../base/programme'
-import { exporter } from '../base/sauvegarde'
+import { derniereSauvegarde } from '../base/rappel'
 import { dateDuJour } from '../calculs/dates'
+import { formaterCharge, formaterDate } from '../calculs/format'
 import { ChoixExercice } from '../composants/ChoixExercice'
 import { EditeurModele } from '../composants/EditeurModele'
 import { FormulaireExercice } from '../composants/FormulaireExercice'
 import { ImportFichier } from '../composants/ImportFichier'
+import { PoidsDuCorps } from '../composants/PoidsDuCorps'
 import type { Exercice, ModeleSeance } from '../modele/types'
 
-/** Sur téléphone, ouvre la feuille de partage (Fichiers, Mail...). Sur PC, télécharge le fichier. */
-async function remettreFichier(nom: string, contenu: string) {
-  const fichier = new File([contenu], nom, { type: 'application/json' })
-  const tactile = window.matchMedia('(pointer: coarse)').matches
-  if (tactile && navigator.canShare?.({ files: [fichier] })) {
-    await navigator.share({ files: [fichier] })
-    return
-  }
-  const url = URL.createObjectURL(fichier)
-  const lien = document.createElement('a')
-  lien.href = url
-  lien.download = nom
-  lien.click()
-  setTimeout(() => URL.revokeObjectURL(url), 60_000)
-}
-
-type Feuille = 'seances' | 'exercices' | { modele: ModeleSeance } | { exercice: Exercice }
+type Feuille = 'seances' | 'exercices' | 'poids' | { modele: ModeleSeance } | { exercice: Exercice }
 
 export function Reglages({ base }: { base: BaseCran }) {
   const [feuille, setFeuille] = useState<Feuille | null>(null)
-  const [message, setMessage] = useState('')
+  /** Résultat du dernier export, affiché sous le bouton touché. */
+  const [message, setMessage] = useState<{ de: 'sauvegarde' | 'csv'; texte: string } | null>(null)
   const programme = useLiveQuery(async () => {
     const [modeles, exercices] = await Promise.all([base.modeles.orderBy('nom').toArray(), base.exercices.toArray()])
     return { modeles, exercices }
   }, [base])
   const infos = useLiveQuery(async () => {
-    const [seances, series] = await Promise.all([base.seances.count(), base.series.count()])
-    return { seances, series }
+    const [seances, series, pesee] = await Promise.all([
+      base.seances.count(),
+      base.series.count(),
+      base.pesees.orderBy('date').last(),
+    ])
+    return { seances, series, pesee }
   }, [base])
   const horsLigne = useLiveQuery(
     async () => Boolean((await navigator.serviceWorker?.getRegistration())?.active),
@@ -45,17 +37,17 @@ export function Reglages({ base }: { base: BaseCran }) {
   )
   const protege = useLiveQuery(async () => (await navigator.storage?.persisted?.()) ?? false, [])
 
-  async function sauvegarder() {
+  async function exporter(de: 'sauvegarde' | 'csv') {
     try {
-      await remettreFichier(`cran-sauvegarde-${dateDuJour()}.json`, await exporter(base))
-      setMessage('Fichier de sauvegarde prêt.')
+      const fait = await (de === 'csv' ? partagerCsv(base) : sauvegarder(base))
+      setMessage(fait ? { de, texte: 'Fichier prêt.' } : null)
     } catch (e) {
-      if (e instanceof DOMException && e.name === 'AbortError') return // partage refermé par l'utilisateur
       console.error(e)
-      setMessage("La sauvegarde n'a pas pu être créée.")
+      setMessage({ de, texte: "Le fichier n'a pas pu être créé." })
     }
   }
 
+  if (feuille === 'poids') return <PoidsDuCorps base={base} onFermer={() => setFeuille(null)} />
   if (feuille && programme) {
     if (feuille === 'seances') {
       return (
@@ -108,6 +100,8 @@ export function Reglages({ base }: { base: BaseCran }) {
     )
   }
 
+  const aujourdhui = dateDuJour()
+  const derniere = derniereSauvegarde()
   return (
     <main className="ecran">
       <div className="defile pile">
@@ -122,21 +116,42 @@ export function Reglages({ base }: { base: BaseCran }) {
             <span>Mes exercices</span>
             <span className="discret">{programme?.exercices.length}</span>
           </button>
+          <button className="ligne" onClick={() => setFeuille('poids')}>
+            <span>Poids du corps</span>
+            <span className="discret">
+              {infos &&
+                (infos.pesee
+                  ? `${formaterCharge(infos.pesee.valeur)}, le ${formaterDate(infos.pesee.date, aujourdhui)}`
+                  : 'à noter')}
+            </span>
+          </button>
         </section>
         <section className="pile">
           <h2>Sauvegarde</h2>
           <p className="discret">
             Tes données sont uniquement sur cet appareil
             {infos ? ` : ${infos.seances} séance${infos.seances > 1 ? 's' : ''}, ${infos.series} série${infos.series > 1 ? 's' : ''}` : ''}.
-            Exporte-les de temps en temps pour ne pas les perdre.
+            {derniere
+              ? ` Dernière sauvegarde : le ${formaterDate(dateDuJour(new Date(derniere)), aujourdhui)}.`
+              : ' Pas encore de sauvegarde.'}
           </p>
-          <button className="principal" onClick={sauvegarder}>
-            Exporter mes données
+          <button className="principal" onClick={() => exporter('sauvegarde')}>
+            Sauvegarder mes données
           </button>
           <p aria-live="polite" className="discret">
-            {message}
+            {message?.de === 'sauvegarde' && message.texte}
           </p>
           <ImportFichier base={base} libelle="Importer un fichier" />
+        </section>
+        <section className="pile">
+          <h2>Tableau de mes séries</h2>
+          <p className="discret">
+            Un fichier CSV, une ligne par série, pour Excel, Power BI ou Python. Il ne remplace pas la sauvegarde.
+          </p>
+          <button onClick={() => exporter('csv')}>Exporter en CSV</button>
+          <p aria-live="polite" className="discret">
+            {message?.de === 'csv' && message.texte}
+          </p>
         </section>
         <section className="pile">
           <h2>Sur cet appareil</h2>

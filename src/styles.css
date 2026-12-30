@@ -117,7 +117,10 @@ h3 {
   gap: 8px;
 }
 
-.feuille header button {
+/* Un bouton à côté d'un texte garde toute sa largeur : c'est le texte qui passe à la ligne. */
+.feuille header button,
+.rangee > button:not(.etendu),
+.info > button {
   flex: none;
 }
 
@@ -246,6 +249,13 @@ button[aria-current='step'] {
   font-variant-numeric: tabular-nums;
 }
 
+.series .ajout {
+  align-items: center;
+  justify-content: center;
+  border-style: dashed;
+  color: var(--discret);
+}
+
 /* Textes */
 .discret {
   color: var(--discret);
@@ -280,6 +290,10 @@ button[aria-current='step'] {
   padding: 12px 14px;
   border-radius: 12px;
   background: var(--carte);
+}
+
+.note {
+  white-space: pre-wrap; /* garde les retours à la ligne */
 }
 
 .defile > .carte {
@@ -349,6 +363,17 @@ summary {
   background: var(--carte);
   color: var(--texte);
   font: inherit;
+}
+
+/* iPhone : sans cela, le champ de date déborde et centre son texte. */
+.champ[type='date'] {
+  min-width: 0;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.champ::-webkit-date-and-time-value {
+  text-align: left;
 }
 
 .invisible {
@@ -497,7 +522,8 @@ summary {
 }
 
 .onglets button {
-  flex: 1;
+  flex: 1 1 auto; /* quatre noms de longueurs différentes : la place va à ceux qui en ont besoin */
+  padding: 8px 4px;
   border: 0;
   border-radius: 0;
   background: none;

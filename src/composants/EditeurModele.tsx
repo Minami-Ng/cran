@@ -6,6 +6,7 @@ import type { Exercice, ExercicePrevu, ModeleSeance } from '../modele/types'
 import { ajouter, deplacer, reperes } from '../seance/deroulement'
 import { ChoixExercice } from './ChoixExercice'
 import { Compteur } from './Compteur'
+import { Suppression } from './Suppression'
 
 interface Props {
   base: BaseCran
@@ -18,7 +19,6 @@ export function EditeurModele({ base, modele: initial, onFermer }: Props) {
   const [modele, setModele] = useState(initial)
   const [ouvert, setOuvert] = useState<string | null>(null)
   const [ajout, setAjout] = useState(false)
-  const [suppression, setSuppression] = useState(false)
   const [info, setInfo] = useState<{ texte: string; erreur?: boolean; annuler?: ExercicePrevu[] } | null>(null)
   const liste = useLiveQuery(() => base.exercices.toArray(), [base])
   if (!liste) return <main className="ecran" />
@@ -126,27 +126,15 @@ export function EditeurModele({ base, modele: initial, onFermer }: Props) {
             onChange={(e) => modifier({ rappel: e.target.value || undefined })}
           />
         </label>
-        {suppression ? (
-          <div className="carte pile">
-            <p>Supprimer ce modèle ? Tes séances déjà notées restent dans l'app.</p>
-            <button
-              className="danger"
-              onClick={async () => {
-                await base.modeles.delete(modele.id)
-                onFermer()
-              }}
-            >
-              Supprimer le modèle
-            </button>
-            <button className="lien" onClick={() => setSuppression(false)}>
-              Annuler
-            </button>
-          </div>
-        ) : (
-          <button className="danger" onClick={() => setSuppression(true)}>
-            Supprimer ce modèle
-          </button>
-        )}
+        <Suppression
+          libelle="Supprimer ce modèle"
+          question="Supprimer ce modèle ? Tes séances déjà notées restent dans l'app."
+          confirmation="Supprimer le modèle"
+          onSupprimer={async () => {
+            await base.modeles.delete(modele.id)
+            onFermer()
+          }}
+        />
       </div>
       <div className="bas pile">
         {info && (

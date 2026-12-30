@@ -120,7 +120,7 @@ function Chiffres({ suivi, aujourdhui }: { suivi: Suivi; aujourdhui: DateJour })
         <p className="carte discret">
           {indicateur === 'estimation'
             ? `Pas de 1RM estimé : il se calcule sur des séries de 1 à 10 reps avec une charge${
-                exercice.typeCharge === 'poids-du-corps' ? ', et il faut au moins une pesée' : ''
+                exercice.typeCharge === 'poids-du-corps' ? ', et il faut une pesée (Réglages, Poids du corps)' : ''
               }.`
             : 'Aucune charge notée pour cet exercice.'}
         </p>

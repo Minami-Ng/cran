@@ -2,7 +2,9 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import type { SeanceTerminee } from '../App'
 import type { BaseCran } from '../base/base'
+import { sauvegarder } from '../base/partage'
 import { creerModele } from '../base/programme'
+import { derniereSauvegarde, sauvegardeConseillee } from '../base/rappel'
 import { demarrerSeance, type Depart } from '../base/seances'
 import { dateDuJour, parDate } from '../calculs/dates'
 import { formaterDate } from '../calculs/format'
@@ -27,6 +29,8 @@ const aInstaller = () =>
 export function Accueil({ base, terminee, onDepart }: Props) {
   const [edition, setEdition] = useState<ModeleSeance | null>(null)
   const [semaineSansMatch, setSemaineSansMatch] = useState(false)
+  const [sauvegarde, setSauvegarde] = useState(derniereSauvegarde)
+  const [echec, setEchec] = useState(false)
   const donnees = useLiveQuery(async () => {
     const [modeles, seances, nombreExercices] = await Promise.all([
       base.modeles.orderBy('nom').toArray(),
@@ -37,13 +41,15 @@ export function Accueil({ base, terminee, onDepart }: Props) {
       .filter((s) => s.exercices.length > 0)
       .sort(parDate)
       .at(-1)
-    return { modeles: modeles.filter((m) => m.exercices.length > 0), derniere, nombreExercices }
+    return { modeles: modeles.filter((m) => m.exercices.length > 0), seances, derniere, nombreExercices }
   }, [base])
   if (!donnees) return <main className="ecran" />
 
   if (edition) return <EditeurModele base={base} modele={edition} onFermer={() => setEdition(null)} />
 
-  const { modeles, derniere, nombreExercices } = donnees
+  const { modeles, seances, derniere, nombreExercices } = donnees
+  // Une séance qu'on vient de terminer a pu être supprimée depuis l'historique.
+  const annonce = terminee && (terminee.nombre === 0 || seances.some((s) => s.id === terminee.id)) ? terminee : null
   const avecSerieEnPlus = [...modeles, ...(derniere ? [derniere] : [])].some((s) =>
     s.exercices.some((e) => e.serieEnPlus),
   )
@@ -60,16 +66,39 @@ export function Accueil({ base, terminee, onDepart }: Props) {
     <main className="ecran accueil">
       <div className="defile pile">
         <h1>Cran</h1>
-        {terminee && (
+        {annonce && (
           <div className="carte rangee" role="status">
             <span>
-              {terminee.nombre === 0
+              {annonce.nombre === 0
                 ? 'Séance vide, non enregistrée.'
-                : `Séance enregistrée : ${terminee.nombre} série${terminee.nombre > 1 ? 's' : ''}.`}
+                : `Séance enregistrée : ${annonce.nombre} série${annonce.nombre > 1 ? 's' : ''}.`}
             </span>
-            {terminee.nombre > 0 && (
-              <button onClick={() => base.seances.update(terminee.id, { terminee: false })}>Reprendre</button>
+            {annonce.nombre > 0 && (
+              <button onClick={() => base.seances.update(annonce.id, { terminee: false })}>Reprendre</button>
             )}
+          </div>
+        )}
+        {sauvegardeConseillee(seances, sauvegarde) && (
+          <div className="carte rangee">
+            <span>
+              {echec
+                ? "La sauvegarde n'a pas pu être créée."
+                : sauvegarde
+                  ? `Dernière sauvegarde : le ${formaterDate(dateDuJour(new Date(sauvegarde)), dateDuJour())}.`
+                  : "Tes séances n'ont pas encore été sauvegardées."}
+            </span>
+            <button
+              onClick={async () => {
+                try {
+                  if (await sauvegarder(base)) setSauvegarde(derniereSauvegarde())
+                } catch (e) {
+                  console.error(e)
+                  setEchec(true)
+                }
+              }}
+            >
+              Sauvegarder
+            </button>
           </div>
         )}
         {aInstaller() && (

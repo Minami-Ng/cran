@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type { BaseCran } from './base/base'
 import { lireEtatSeance } from './base/seances'
 import { Accueil } from './ecrans/Accueil'
+import { Historique } from './ecrans/Historique'
 import { Progression } from './ecrans/Progression'
 import { Reglages } from './ecrans/Reglages'
 import { SeanceEnCours } from './ecrans/SeanceEnCours'
@@ -12,7 +13,7 @@ export interface SeanceTerminee {
   nombre: number
 }
 
-const ONGLETS = { seance: 'Séance', progression: 'Progression', reglages: 'Réglages' }
+const ONGLETS = { seance: 'Séance', progression: 'Progression', historique: 'Historique', reglages: 'Réglages' }
 type Onglet = keyof typeof ONGLETS
 
 export function App({ base }: { base: BaseCran }) {
@@ -26,6 +27,8 @@ export function App({ base }: { base: BaseCran }) {
         <Reglages base={base} />
       ) : onglet === 'progression' ? (
         <Progression base={base} />
+      ) : onglet === 'historique' ? (
+        <Historique base={base} />
       ) : etat === undefined ? (
         <main className="ecran" />
       ) : etat ? (

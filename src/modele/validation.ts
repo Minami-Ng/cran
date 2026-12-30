@@ -1,4 +1,14 @@
-import type { Exercice, Serie } from './types'
+import type { DateJour, Exercice, Serie } from './types'
+
+/** Faux quand « rien » a un sens : sans charge, sans lest ou sans aide. */
+export const chargeObligatoire = (exercice: Exercice): boolean =>
+  !['sans-charge', 'poids-du-corps', 'assiste'].includes(exercice.typeCharge)
+
+/** Problème d'une date choisie à la main, en français, ou null si elle convient. */
+export function problemeDate(date: string, aujourdhui: DateJour): string | null {
+  if (!/^20\d{2}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) return 'Choisis une date.'
+  return date > aujourdhui ? "Cette date n'est pas encore passée." : null
+}
 
 /** Renvoie le premier problème trouvé, en français, ou null si la série est correcte. */
 export function problemeSerie(exercice: Exercice, serie: Serie): string | null {

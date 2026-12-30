@@ -19,6 +19,18 @@ export function formaterDate(date: DateJour, aujourdhui: DateJour): string {
   return a === aujourdhui.slice(0, 4) ? `${j}/${m}` : `${j}/${m}/${a!.slice(2)}`
 }
 
+const enFrancais = (options: Intl.DateTimeFormatOptions) => {
+  const format = new Intl.DateTimeFormat('fr-FR', { ...options, timeZone: 'UTC' })
+  return (date: DateJour) => format.format(new Date(date))
+}
+
+/** « mardi 6 ». */
+export const formaterJour = enFrancais({ weekday: 'long', day: 'numeric' })
+/** « janvier 2026 ». */
+export const formaterMois = enFrancais({ month: 'long', year: 'numeric' })
+/** « mardi 6 janvier 2026 ». */
+export const formaterDateLongue = enFrancais({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+
 function texteCharge(exercice: Exercice, charge: number | undefined): string | null {
   switch (exercice.typeCharge) {
     case 'sans-charge':

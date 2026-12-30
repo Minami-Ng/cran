@@ -19,3 +19,6 @@ Rien ici n'est prévu dans la première version. On y revient quand l'essentiel 
 - Dupliquer une séance pour en faire une variante.
 - Ouvrir la progression d'un exercice depuis la séance en cours.
 - Choisir la période affichée par la courbe (3 mois, 1 an, tout).
+- Courbe du poids du corps.
+- Ouvrir une séance de l'historique depuis un point de la courbe.
+- Afficher la date de la version installée dans les réglages.
