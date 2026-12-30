@@ -4,7 +4,7 @@ import type { SeanceTerminee } from '../App'
 import type { BaseCran } from '../base/base'
 import { creerModele } from '../base/programme'
 import { demarrerSeance, type Depart } from '../base/seances'
-import { dateDuJour } from '../calculs/dates'
+import { dateDuJour, parDate } from '../calculs/dates'
 import { formaterDate } from '../calculs/format'
 import { EditeurModele } from '../composants/EditeurModele'
 import { ImportFichier } from '../composants/ImportFichier'
@@ -35,7 +35,7 @@ export function Accueil({ base, terminee, onDepart }: Props) {
     ])
     const derniere = seances
       .filter((s) => s.exercices.length > 0)
-      .sort((a, b) => a.date.localeCompare(b.date) || (a.creeLe ?? 0) - (b.creeLe ?? 0))
+      .sort(parDate)
       .at(-1)
     return { modeles: modeles.filter((m) => m.exercices.length > 0), derniere, nombreExercices }
   }, [base])

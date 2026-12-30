@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type { BaseCran } from './base/base'
 import { lireEtatSeance } from './base/seances'
 import { Accueil } from './ecrans/Accueil'
+import { Progression } from './ecrans/Progression'
 import { Reglages } from './ecrans/Reglages'
 import { SeanceEnCours } from './ecrans/SeanceEnCours'
 
@@ -11,8 +12,11 @@ export interface SeanceTerminee {
   nombre: number
 }
 
+const ONGLETS = { seance: 'Séance', progression: 'Progression', reglages: 'Réglages' }
+type Onglet = keyof typeof ONGLETS
+
 export function App({ base }: { base: BaseCran }) {
-  const [onglet, setOnglet] = useState<'seance' | 'reglages'>('seance')
+  const [onglet, setOnglet] = useState<Onglet>('seance')
   const [terminee, setTerminee] = useState<SeanceTerminee | null>(null)
   const etat = useLiveQuery(() => lireEtatSeance(base), [base])
 
@@ -20,6 +24,8 @@ export function App({ base }: { base: BaseCran }) {
     <div className="app">
       {onglet === 'reglages' ? (
         <Reglages base={base} />
+      ) : onglet === 'progression' ? (
+        <Progression base={base} />
       ) : etat === undefined ? (
         <main className="ecran" />
       ) : etat ? (
@@ -28,12 +34,11 @@ export function App({ base }: { base: BaseCran }) {
         <Accueil base={base} terminee={terminee} onDepart={() => setTerminee(null)} />
       )}
       <nav className="onglets">
-        <button aria-current={onglet === 'seance' ? 'page' : undefined} onClick={() => setOnglet('seance')}>
-          Séance
-        </button>
-        <button aria-current={onglet === 'reglages' ? 'page' : undefined} onClick={() => setOnglet('reglages')}>
-          Réglages
-        </button>
+        {(Object.keys(ONGLETS) as Onglet[]).map((nom) => (
+          <button key={nom} aria-current={onglet === nom ? 'page' : undefined} onClick={() => setOnglet(nom)}>
+            {ONGLETS[nom]}
+          </button>
+        ))}
       </nav>
     </div>
   )

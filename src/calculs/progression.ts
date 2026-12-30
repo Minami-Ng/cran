@@ -1,15 +1,24 @@
 import type { DateJour, Exercice, Pesee, Seance, Serie } from '../modele/types'
 import { reculerDeMois } from './dates'
-import { estimerSerie } from './estimation'
+import { REPS_MAX, estimerSerie } from './estimation'
 
 /** Ce qu'une courbe peut montrer. « meilleure-serie » = le plus de reps, ou la plus longue durée. */
 export type Indicateur = 'estimation' | 'meilleure-charge' | 'meilleure-serie' | 'total'
 
-/** Indicateurs utiles pour un exercice. Le premier est celui affiché par défaut. */
-export function indicateursPour(exercice: Exercice): Indicateur[] {
+/**
+ * Indicateurs utiles pour un exercice, du plus parlant au moins parlant.
+ * Au poids du corps, tant qu'aucun lest n'est noté dans `series`, ce sont les reps qui montrent les progrès.
+ */
+export function indicateursPour(exercice: Exercice, series: Serie[] = []): Indicateur[] {
   if (exercice.typeCharge === 'sans-charge') return ['meilleure-serie', 'total']
   if (exercice.mesure === 'secondes') return ['meilleure-charge', 'meilleure-serie', 'total']
   if (exercice.typeCharge === 'assiste') return ['meilleure-charge', 'total']
+  if (exercice.typeCharge === 'poids-du-corps') {
+    const avecLest = series.some((s) => s.exerciceId === exercice.id && s.charge)
+    return avecLest
+      ? ['estimation', 'meilleure-charge', 'meilleure-serie', 'total']
+      : ['meilleure-serie', 'total', 'estimation']
+  }
   return ['estimation', 'meilleure-charge', 'total']
 }
 
@@ -30,6 +39,8 @@ export interface Point {
   seanceId: string
   date: DateJour
   valeur: number
+  /** 1RM estimé au poids du corps seulement : la part de lest dans la valeur. */
+  lest?: number
   /** Vrai si le calcul repose sur un poids du corps trop éloigné dans le temps. */
   approximatif: boolean
 }
@@ -62,7 +73,7 @@ function valeurSeance(
   series: Serie[],
   date: DateJour,
   pesees: Pesee[],
-): { valeur: number; approximatif: boolean } | null {
+): Pick<Point, 'valeur' | 'lest' | 'approximatif'> | null {
   if (series.length === 0) return null
 
   switch (indicateur) {
@@ -72,7 +83,15 @@ function valeurSeance(
         .filter((e) => e !== null)
       if (estimations.length === 0) return null
       const meilleure = estimations.reduce((a, b) => (b.total > a.total ? b : a))
-      return { valeur: meilleure.total, approximatif: meilleure.poidsApproximatif }
+      // Une série de 12 reps n'est pas estimée, mais elle vaut au moins une série de 10. Si cela dépasse
+      // déjà le résultat, mieux vaut aucun point qu'un point trop bas : il montrerait une fausse baisse.
+      const depasse = series.some((s) => {
+        if (s.reps === undefined || s.reps <= REPS_MAX) return false
+        const auMoins = estimerSerie(exercice, { ...s, reps: REPS_MAX }, date, pesees)
+        return auMoins !== null && auMoins.total > meilleure.total
+      })
+      if (depasse) return null
+      return { valeur: meilleure.total, lest: meilleure.lest, approximatif: meilleure.poidsApproximatif }
     }
     case 'meilleure-charge': {
       const charges = series.map((s) => chargeComparable(exercice, s)).filter((c) => c !== null)

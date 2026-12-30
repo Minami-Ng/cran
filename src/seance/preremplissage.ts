@@ -1,3 +1,4 @@
+import { parDate } from '../calculs/dates'
 import type { Cote, DateJour, ExerciceDeSeance, Seance, Serie } from '../modele/types'
 import { coteEnAttente, parRang } from './deroulement'
 
@@ -18,7 +19,7 @@ export function dernierePerformance(
   const avecSeries = new Set(travail.map((s) => s.seanceId))
   const derniere = seances
     .filter((s) => s.id !== seanceEnCours.id && avecSeries.has(s.id) && s.date <= seanceEnCours.date)
-    .sort((a, b) => a.date.localeCompare(b.date) || (a.creeLe ?? 0) - (b.creeLe ?? 0))
+    .sort(parDate)
     .at(-1)
   if (!derniere) return null
   return {

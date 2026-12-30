@@ -1,7 +1,8 @@
 import type { DateJour, Exercice, Pesee, Serie } from '../modele/types'
 import { ecartEnJours } from './dates'
 
-const REPS_MAX = 10
+/** Au-delà, l'estimation n'est plus fiable. */
+export const REPS_MAX = 10
 const ECART_MAX_PESEE = 60
 
 /**

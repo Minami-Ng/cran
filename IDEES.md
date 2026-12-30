@@ -17,3 +17,5 @@ Rien ici n'est prévu dans la première version. On y revient quand l'essentiel 
 - Vidéos d'exercices.
 - Bilan de forme du matin et charge d'entraînement hebdomadaire.
 - Dupliquer une séance pour en faire une variante.
+- Ouvrir la progression d'un exercice depuis la séance en cours.
+- Choisir la période affichée par la courbe (3 mois, 1 an, tout).

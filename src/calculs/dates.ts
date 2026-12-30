@@ -1,4 +1,4 @@
-import type { DateJour } from '../modele/types'
+import type { DateJour, Seance } from '../modele/types'
 
 const MS_PAR_JOUR = 86_400_000
 
@@ -17,6 +17,16 @@ export function dateDuJour(maintenant: Date = new Date()): DateJour {
 /** Nombre de jours de `debut` à `fin` (négatif si `fin` est avant `debut`). */
 export function ecartEnJours(debut: DateJour, fin: DateJour): number {
   return Math.round((enUTC(fin) - enUTC(debut)) / MS_PAR_JOUR)
+}
+
+/** Avance d'un nombre de jours. */
+export function avancerDeJours(date: DateJour, jours: number): DateJour {
+  return new Date(enUTC(date) + jours * MS_PAR_JOUR).toISOString().slice(0, 10)
+}
+
+/** Range les séances de la plus ancienne à la plus récente, même quand il y en a deux le même jour. */
+export function parDate(a: Pick<Seance, 'date' | 'creeLe'>, b: Pick<Seance, 'date' | 'creeLe'>): number {
+  return a.date.localeCompare(b.date) || (a.creeLe ?? 0) - (b.creeLe ?? 0)
 }
 
 /** Recule d'un nombre de mois. Le 31 mai moins 3 mois donne le dernier jour de février. */

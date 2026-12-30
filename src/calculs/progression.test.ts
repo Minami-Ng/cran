@@ -27,6 +27,19 @@ describe('Un point par séance', () => {
     expect(points[1]!.valeur).toBeCloseTo(70)
   })
 
+  it('passer de 8 à 12 reps ne ressemble pas à une baisse : la séance n’a pas de point', () => {
+    const estimations = (...reps: number[]) =>
+      valeurs(pointsParSeance(exo, 'estimation', [seance(A)], reps.map((r) => serie(A, { charge: 30, reps: r })), []))
+    expect(estimations(8, 8, 7)[0]).toBeCloseTo(38)
+    expect(estimations(12, 8, 7)).toEqual([])
+    expect(estimations(12, 10, 8)[0]).toBeCloseTo(40)
+  })
+
+  it('une longue série légère n’efface pas l’estimation d’une série lourde', () => {
+    const s = [serie(A, { charge: 100, reps: 3 }), serie(A, { charge: 60, reps: 15 })]
+    expect(valeurs(pointsParSeance(exo, 'estimation', [seance(A)], s, []))[0]).toBeCloseTo(110)
+  })
+
   it('meilleure charge et total de reps', () => {
     expect(valeurs(pointsParSeance(exo, 'meilleure-charge', seances, series, []))).toEqual([50, 100, 60])
     expect(valeurs(pointsParSeance(exo, 'total', seances, series, []))).toEqual([8, 12, 5])

@@ -96,7 +96,19 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 - Un exercice utilisé quelque part ne se supprime pas. Deux exercices ne peuvent pas porter le même nom.
 - « Sans match : +1 série » se choisit à la main sur l'accueil, à chaque départ, et ne concerne que les exercices réglés
   pour cela. « Refaire la dernière » repart toujours du nombre de séries normal.
-- Les anciens records sans date (`references`) sont importés, mais pas encore affichés : étape 6.
+
+## Progression et records (étape 6)
+- Onglet « Progression » : la liste des exercices déjà faits, le plus récent d'abord, avec l'évolution sur 3 mois ; puis
+  la fiche d'un exercice (dernière séance, meilleur, évolution, une courbe à la fois, records).
+- Seules les séances terminées comptent : une séance à moitié faite ressemblerait à une baisse.
+- Une série de plus de 10 reps n'est pas estimée. Si elle prouve un meilleur niveau que les autres (elle vaut au moins
+  10 reps à la même charge), la séance n'a pas de point de 1RM : sinon, passer de 8 à 12 reps montrerait une baisse.
+- Courbe affichée d'abord : 1RM estimé. Au poids du corps sans lest : les reps. Assisté : l'aide (plus bas = mieux).
+  Aucun point possible : la courbe suivante de la liste.
+- Courbe dessinée à la main en SVG (`src/composants/Courbe.tsx`), sans bibliothèque. Pointillés = plus de 28 jours sans
+  l'exercice. L'axe couvre au moins 10 % de la valeur, pour ne pas grossir un petit écart.
+- Anciens records sans date (`references`) : affichés pour mémoire, hors courbes et hors records.
+- Une baisse s'affiche sans couleur d'alerte ni commentaire.
 
 ## Exemples de calcul attendus (fictifs)
 | Série | Résultat |
@@ -113,7 +125,7 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 - [x] 3. Écran Séance avec une première séance, sauvegarde JSON, en local sur PC
 - [x] 4. GitHub, mise en ligne, installation sur iPhone
 - [ ] 5. Création et modification de séances dans l'app, autres modèles : fait. Import de l'historique : en attente des notes
-- [ ] 6. Progression et records
+- [x] 6. Progression et records
 - [ ] 7. Historique, réglages, export CSV, rappel de sauvegarde, finitions
 
 ## Commandes
@@ -135,6 +147,6 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 | `src/seance/` | ordre des exercices, série proposée, dernière performance, recherche d'exercices |
 | `src/ecrans/`, `src/composants/` | ce qui s'affiche |
 | `exemples/` | programme fictif, qui sert aussi de modèle de fichier à importer |
-| `src/calculs/` | 1RM estimé, poids du corps, points des courbes, évolution, records |
+| `src/calculs/` | 1RM estimé, poids du corps, points et axes des courbes, évolution, records, textes affichés |
 | `src/fictif.ts` | données fictives pour les tests |
 | `donnees-privees/*.test.ts` | tests privés, lancés seulement sur le PC |
