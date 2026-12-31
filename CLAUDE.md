@@ -1,4 +1,4 @@
-# Revanche : mémo pour Claude
+# Memorep : mémo pour Claude
 
 Carnet de musculation personnel. Un seul utilisateur, sur iPhone, à la salle, d'une main, parfois sans réseau.
 **L'essentiel : noter une série sans effort et voir si on progresse sur chaque exercice.**
@@ -41,7 +41,7 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 - Adresse prévue : `https://minami-ng.github.io/cran/` (nom de base Vite : `/cran/`).
 
 ## Décisions (29/12/2026)
-- Nom : **Revanche** (31/12/2026), signature : « Bats ta dernière séance. » Écrits dans `src/marque.ts`. L'app s'appelait
+- Nom : **Memorep** (31/12/2026), signature : « Il retient, tu progresses. » Écrits dans `src/marque.ts`. L'app s'appelait
   Cran : l'adresse, la base, les caches et `app: 'cran'` dans les fichiers gardent ce nom, sinon l'app installée perdrait
   ses données.
 - Rien n'est figé dans le code : exercices et séances se créent et se modifient dans l'app, ou s'importent
@@ -152,7 +152,7 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 - Heures de début et de fin (`HH:MM`) notées toutes seules, échauffement compris, corrigibles dans l'historique. Séance
   terminée plus d'une heure après la dernière série : c'est l'heure de cette série qui compte. Fin plus petite que le
   début : après minuit.
-- Mascotte : Maousse, l'éléphant qui n'oublie jamais. Seulement aux moments calmes (accueil, fin de séance, pages vides),
+- Mascotte : Mémo, un petit cerveau athlète (mémoire + reps). Seulement aux moments calmes (accueil, fin de séance, pages vides),
   jamais pendant une série, jamais pour un reproche. Dessin et icônes : `outils/images.mjs`.
 
 ## Exemples de calcul attendus (fictifs)

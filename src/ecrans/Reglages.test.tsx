@@ -41,7 +41,7 @@ describe('Sauvegarde', () => {
     await screen.findByText("Tes séances n'ont pas encore été sauvegardées.")
     await cliquer('Sauvegarder')
     await waitFor(() => expect(screen.queryByText(/pas encore été sauvegardées/)).toBeNull())
-    expect(partages[0]!.name).toBe(`revanche-sauvegarde-${dateDuJour()}.json`)
+    expect(partages[0]!.name).toBe(`memorep-sauvegarde-${dateDuJour()}.json`)
     expect(lireFichier(await partages[0]!.text())).toMatchObject({ seances: [{ id: '2026-01-06' }], series: [{ charge: 50 }] })
 
     await cliquer('Réglages')
@@ -61,7 +61,7 @@ describe('Sauvegarde', () => {
     await cliquer('Réglages')
     await cliquer('Exporter en CSV')
     await screen.findByText('Fichier prêt.')
-    expect(partages[0]!.name).toBe(`revanche-export-${dateDuJour()}.csv`)
+    expect(partages[0]!.name).toBe(`memorep-export-${dateDuJour()}.csv`)
     expect(await partages[0]!.text()).toMatch(/2026-01-06;Séance fictive;\d+;Squat;/)
     expect(screen.getByText(/Pas encore de sauvegarde/)).toBeDefined()
   })

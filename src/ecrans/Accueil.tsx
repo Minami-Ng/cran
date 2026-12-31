@@ -154,7 +154,7 @@ export function Accueil({ base, terminee, enPause, onReprendre, onDepart }: Prop
         )}
         {nombreExercices === 0 && (
           <p className="discret">
-            Voici Maousse : il n'oublie jamais ta dernière séance. Commence par importer ton programme, un fichier .json qui contient tes exercices et tes séances. Tu peux
+            Voici Mémo : il retient tes séances à ta place. Commence par importer ton programme, un fichier .json qui contient tes exercices et tes séances. Tu peux
             aussi créer ta première séance ici.
           </p>
         )}
