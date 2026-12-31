@@ -55,7 +55,7 @@ try {
     await commande('Page.navigate', { url: `data:text/html;base64,${Buffer.from(html).toString('base64')}` })
     await pause(400)
     const { data } = await commande('Page.captureScreenshot', { format: 'png' })
-    writeFileSync(`public/icone-${taille}.png`, Buffer.from(data, 'base64'))
+    writeFileSync(`public/dash-${taille}.png`, Buffer.from(data, 'base64'))
   }
   await Promise.race([commande('Browser.close'), pause(1500)])
 } finally {

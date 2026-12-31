@@ -3,7 +3,7 @@
  * `node outils/images.mjs` en fait les fichiers de `src/images/` et les icônes.
  */
 export const C = {
-  fond: '#0d1424', bleu: '#2673ff', ombre: '#184dbd', clair: '#dce9ff', rose: '#ff9fb4', vif: '#ff8a3d', vifOmbre: '#d8641c',
+  bleu: '#2673ff', ombre: '#184dbd', clair: '#dce9ff', rose: '#ff9fb4', vif: '#ff8a3d', vifOmbre: '#d8641c',
   blanc: '#ffffff', encre: '#0f1d3d', gris: '#33415f', piste: '#c8553d',
 }
 const f = (n) => Math.round(n * 10) / 10
@@ -143,6 +143,27 @@ export const CADRES = {
   echauffement: '10 -16 220 246', piste: '0 14 240 216', competition: '0 4 240 226', podium: '10 -34 220 262',
   bond: '4 16 236 212', etirement: '16 50 208 178', repos: '6 74 228 152',
 }
-/** La tête seule : en petit, sur l'écran d'accueil, le reste ne se verrait plus. */
-export const icone = (rayon) =>
-  svg(`<rect width="512" height="512" rx="${rayon}" fill="${C.fond}"/><g transform="translate(319 348) scale(3.7)">${tete({ yeux: 'malins', oreilles: [-62, -40] })}</g>`, '0 0 512 512')
+/**
+ * L'icône : le visage de Dash, de face et en gros plan. Il touche les quatre bords, pour rester lisible en tout petit
+ * sur l'écran d'accueil. `rayon` arrondit les coins ; sur un téléphone, c'est lui qui les arrondit.
+ */
+export function icone(rayon) {
+  // On dessine le côté gauche, puis son reflet.
+  const deuxFois = (cote) => `${cote}<g transform="translate(512 0) scale(-1 1)">${cote}</g>`
+  const oreille = `<g transform="translate(150 196) rotate(-13)">
+    ${forme('M-74 30 C-98 -60 -84 -190 0 -290 C84 -190 98 -60 74 30 Z', C.bleu)}
+    ${forme('M-40 10 C-56 -70 -46 -160 0 -226 C46 -160 56 -70 40 10 Z', C.rose)}</g>`
+  const oeil = `<ellipse cx="152" cy="306" rx="78" ry="86" fill="${C.blanc}"/>
+    <ellipse cx="172" cy="312" rx="44" ry="57" fill="${C.encre}"/>${rond(190, 286, 18, C.blanc)}${rond(156, 338, 8, C.blanc)}`
+  // La paupière penche vers le nez : un regard décidé, sans être méchant.
+  const paupiere = forme('M50 190 H256 V270 Q160 244 60 238 Z', C.bleu)
+  const joue = `<ellipse cx="44" cy="414" rx="38" ry="24" fill="${C.rose}"/>`
+  const bandeau = forme('M-10 190 Q256 92 522 190 V262 Q256 168 -10 262 Z', C.vif) + forme('M-10 249 Q256 155 522 249 V262 Q256 168 -10 262 Z', C.vifOmbre)
+  const museau = forme('M256 384 C338 384 398 420 398 476 C398 510 370 540 256 540 C142 540 114 510 114 476 C114 420 174 384 256 384 Z', C.clair)
+  const dents = `<path d="M230 452 h52 v30 q0 12 -12 12 h-28 q-12 0 -12 -12 z" fill="${C.blanc}" stroke="${C.encre}" stroke-width="9" stroke-linejoin="round"/>${trait('M256 456 V490', C.encre, 7)}`
+  const nez = forme('M212 384 Q256 362 300 384 Q306 408 256 432 Q206 408 212 384 Z', C.encre)
+  return svg(`<clipPath id="bord"><rect width="512" height="512" rx="${rayon}"/></clipPath><g clip-path="url(#bord)">
+    <rect width="512" height="512" fill="${C.ombre}"/>${deuxFois(oreille)}<ellipse cx="256" cy="372" rx="318" ry="252" fill="${C.bleu}"/>
+    ${deuxFois(oeil)}${deuxFois(paupiere)}${deuxFois(joue)}${bandeau}${museau}${dents}${nez}
+    ${trait('M256 428 V450 M182 436 Q206 462 256 450 Q306 462 330 436', C.encre, 14)}</g>`, '0 0 512 512')
+}
