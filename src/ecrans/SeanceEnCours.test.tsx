@@ -315,7 +315,7 @@ describe('Heures de la séance', () => {
     await ouvrir()
     await userEvent.click(await bouton("Heure d'arrivée : maintenant"))
     await waitFor(async () => expect((await nouvelle()).heureDebut).toMatch(/^\d\d:\d\d$/))
-    expect(screen.queryByRole('button', { name: /maintenant/ })).toBeNull()
+    await waitFor(() => expect(screen.queryByRole('button', { name: /maintenant/ })).toBeNull())
   })
 })
 

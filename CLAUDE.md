@@ -85,6 +85,8 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 ## Mise en ligne (étape 4)
 - Envoyer `main` sur GitHub publie le site : `.github/workflows/mise-en-ligne.yml` contrôle les types, lance les
   tests, puis publie. Si une vérification échoue, l'ancienne version reste en ligne.
+- L'écran se redessine un instant après l'écriture en base. Un test attend donc toujours les deux (`waitFor`, `findBy…`) :
+  sinon il passe sur le PC et échoue sur GitHub.
 - Une nouvelle version s'installe en silence et s'affiche au lancement suivant, jamais pendant une séance.
 - Le site publié ne peut communiquer avec aucun autre site (politique de sécurité dans `vite.config.ts`).
   Toute bibliothèque qui charge quelque chose ailleurs sera donc bloquée : c'est voulu.

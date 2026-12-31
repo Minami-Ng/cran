@@ -138,7 +138,9 @@ it('une séance vide se nomme et se remplit sans toucher au programme', async ()
   await cliquer('Squat')
   await cliquer('Terminé')
   await screen.findByRole('heading', { name: 'Vacances' })
-  expect(await base.seances.toArray()).toMatchObject([{ nom: 'Vacances', exercices: [{ exerciceId: 'exo' }] }])
+  await waitFor(async () =>
+    expect(await base.seances.toArray()).toMatchObject([{ nom: 'Vacances', exercices: [{ exerciceId: 'exo' }] }]),
+  )
   expect(await base.modeles.toArray()).toEqual(avant)
 })
 
