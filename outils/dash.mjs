@@ -158,5 +158,6 @@ export function icone(rayon) {
   return svg(`<clipPath id="bord"><rect width="512" height="512" rx="${rayon}"/></clipPath><g clip-path="url(#bord)">
     <rect width="512" height="512" fill="${C.ombre}"/>${deuxFois(oreille)}${ovale(256, 384, 330, 262, C.bleu)}
     ${forme('M-10 186 Q256 96 522 186 V246 Q256 156 -10 246 Z', C.vif)}${oeil(154)}${oeil(358)}
+    ${deuxFois(ovale(74, 404, 38, 25, C.rose))}
     ${ovale(256, 474, 132, 92, C.clair)}${ovale(256, 408, 28, 20, C.encre)}${trait('M218 442 Q256 476 294 442', C.encre, 13)}</g>`, '0 0 512 512')
 }

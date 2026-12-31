@@ -191,7 +191,7 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
   Jamais après 14 jours de pause, ni après un abandon, ni pendant une série.
 - Dessin : `outils/dash.mjs` (articulations, scènes, icône). `node outils/images.mjs` fabrique les fichiers.
 - Icône : le visage de Dash, de face, en gros plan jusqu'aux quatre bords. Doux et minimaliste : oreilles, bandeau orange, deux
-  grands yeux sombres, museau, petit sourire. Ni dents, ni sourcils froncés, ni ombres.
+  grands yeux sombres, joues roses, museau, petit sourire. Ni dents, ni sourcils froncés, ni ombres.
   Un iPhone garde l'icône du jour de l'installation. Si le dessin change, changer aussi le nom des images (`public/dash-*.png`),
   sinon Safari peut ressortir l'ancienne.
 
