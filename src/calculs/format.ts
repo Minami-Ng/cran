@@ -31,6 +31,14 @@ export const formaterMois = enFrancais({ month: 'long', year: 'numeric' })
 /** « mardi 6 janvier 2026 ». */
 export const formaterDateLongue = enFrancais({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
+const enToutesLettres = enFrancais({ weekday: 'long', day: 'numeric', month: 'long' })
+/** « mardi 6 janvier », avec l'année si ce n'est pas l'année en cours. */
+export const formaterDateCourante = (date: DateJour, aujourdhui: DateJour): string =>
+  date.slice(0, 4) === aujourdhui.slice(0, 4) ? enToutesLettres(date) : formaterDateLongue(date)
+
+/** « mar. ». */
+export const formaterJourCourt = enFrancais({ weekday: 'short' })
+
 function texteCharge(exercice: Exercice, charge: number | undefined): string | null {
   switch (exercice.typeCharge) {
     case 'sans-charge':

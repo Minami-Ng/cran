@@ -24,8 +24,10 @@ interface Props {
   aRemplacer?: Exercice
   /** Exercices déjà dans la séance : jamais proposés, mais toujours trouvés par la recherche. */
   dansLaSeance?: string[]
-  /** Pendant une séance : passer l'exercice au lieu de le remplacer. */
-  onPasser?: () => void
+  /** Prévus ce jour-là mais pas notés : proposés en premier. */
+  prevus?: Exercice[]
+  /** Autre choix possible, en bas : passer l'exercice pendant la séance, le retirer d'une séance passée. */
+  autre?: { libelle: string; faire: () => void }
   onFermer: () => void
 }
 
@@ -33,7 +35,7 @@ const FILTRES = NOMS_FAMILLES.map((f) => ({ valeur: f, nom: avecMajuscule(f) }))
 
 /** Chercher un exercice parmi les siens et la bibliothèque, ou le créer s'il n'existe pas encore. */
 export function ChoixExercice(props: Props) {
-  const { base, titre, exercices, onChoix, onCree = onChoix, onApercu, aRemplacer, onPasser, onFermer } = props
+  const { base, titre, exercices, onChoix, onCree = onChoix, onApercu, aRemplacer, prevus = [], autre, onFermer } = props
   const [recherche, setRecherche] = useState('')
   const [famille, setFamille] = useState<Famille | null>(null)
   const [creation, setCreation] = useState(false)
@@ -50,10 +52,13 @@ export function ChoixExercice(props: Props) {
     recherche.trim() || famille
       ? [{ titre: null, liste: trouves }]
       : [
-          { titre: 'Exercices proches', liste: proches },
+          { titre: 'Prévus ce jour-là', liste: prevus },
+          { titre: 'Exercices proches', liste: proches.filter((e) => !prevus.includes(e)) },
           ...[...familles, null].map((f) => ({
             titre: f ? avecMajuscule(f) : 'Autres',
-            liste: trouves.filter((e) => familleDe(e.groupe) === f && !proches.includes(e) && e !== aRemplacer),
+            liste: trouves.filter(
+              (e) => familleDe(e.groupe) === f && !prevus.includes(e) && !proches.includes(e) && e !== aRemplacer,
+            ),
           })),
         ]
 
@@ -122,7 +127,7 @@ export function ChoixExercice(props: Props) {
         >
           {recherche.trim() && trouves.length === 0 ? `Créer « ${recherche.trim()} »` : 'Créer un exercice'}
         </button>
-        {onPasser && !recherche.trim() && <button onClick={onPasser}>Passer cet exercice</button>}
+        {autre && !recherche.trim() && <button onClick={autre.faire}>{autre.libelle}</button>}
       </div>
     </section>
   )

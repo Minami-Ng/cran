@@ -1,8 +1,10 @@
 import { dateDuJour } from '../calculs/dates'
-import type { ExerciceDeSeance, Exercice, ModeleSeance, Seance, Serie } from '../modele/types'
+import type { DateJour, ExerciceDeSeance, Exercice, ModeleSeance, Seance, Serie } from '../modele/types'
 import { problemeDate, problemeSerie } from '../modele/validation'
-import type { BaseCran } from './base'
-import { aRefaire } from '../seance/deroulement'
+import { enregistrerSerie, type BaseCran, type NouvelleSerie } from './base'
+import { ajouter, aRefaire } from '../seance/deroulement'
+import { attribuer, retirer, substituer } from '../seance/passee'
+import type { Saisie } from '../seance/preremplissage'
 import { NOM_NOUVEAU, enregistrerModele } from './programme'
 
 export interface Depart {
@@ -78,13 +80,13 @@ export async function terminerSeance(base: BaseCran, seanceId: string): Promise<
   })
 }
 
-/** Une séance abandonnée, gardée en mémoire le temps de pouvoir changer d'avis. */
-export interface SeanceAbandonnee {
+/** Une séance et toutes ses séries, gardées en mémoire le temps de pouvoir changer d'avis. */
+export interface CopieSeance {
   seance: Seance
   series: Serie[]
 }
 
-export async function abandonnerSeance(base: BaseCran, seance: Seance): Promise<SeanceAbandonnee> {
+export async function abandonnerSeance(base: BaseCran, seance: Seance): Promise<CopieSeance> {
   return base.transaction('rw', base.seances, base.series, async () => {
     const series = await base.series.where('seanceId').equals(seance.id).toArray()
     await supprimerSeance(base, seance.id)
@@ -92,8 +94,10 @@ export async function abandonnerSeance(base: BaseCran, seance: Seance): Promise<
   })
 }
 
-export async function retablirSeance(base: BaseCran, { seance, series }: SeanceAbandonnee): Promise<void> {
+/** Remet une séance exactement comme elle était : ce qui a été ajouté depuis disparaît. */
+export async function retablirSeance(base: BaseCran, { seance, series }: CopieSeance): Promise<void> {
   await base.transaction('rw', base.seances, base.series, async () => {
+    await base.series.where('seanceId').equals(seance.id).delete()
     await base.seances.put(seance)
     await base.series.bulkPut(series)
   })
@@ -120,6 +124,66 @@ export async function modifierSeance(
   if (probleme) throw new Error(probleme)
   if (modif.nom !== undefined && !modif.nom.trim()) throw new Error('Donne un nom à la séance.')
   await base.seances.update(id, modif)
+}
+
+/** Crée une séance passée, à remplir ensuite. Renvoie son identifiant. */
+export async function creerSeancePassee(base: BaseCran, date: DateJour, depart: Depart): Promise<string> {
+  const probleme = problemeDate(date, dateDuJour())
+  if (probleme) throw new Error(probleme)
+  const id = crypto.randomUUID()
+  await base.seances.add({
+    id,
+    date,
+    creeLe: Date.now(),
+    nom: depart.nom,
+    rappel: depart.rappel,
+    modeleId: depart.modeleId,
+    exercices: copier(depart.exercices, false),
+    terminee: true,
+  })
+  return id
+}
+
+/** Ajoute une série à une séance passée, et l'exercice à sa liste s'il n'y était pas. */
+export async function ajouterSerieOubliee(base: BaseCran, exercice: Exercice, nouvelle: NouvelleSerie): Promise<void> {
+  await base.transaction('rw', base.exercices, base.seances, base.series, async () => {
+    await enregistrerSerie(base, nouvelle)
+    const { exercices } = (await base.seances.get(nouvelle.seanceId))!
+    if (exercices.some((e) => e.exerciceId === exercice.id)) return
+    await base.seances.update(nouvelle.seanceId, {
+      exercices: ajouter(exercices, Math.max(0, exercices.length - 1), exercice),
+    })
+  })
+}
+
+/** Retire un exercice d'une séance passée, avec ses séries. */
+export async function retirerExercice(base: BaseCran, seanceId: string, exerciceId: string): Promise<void> {
+  await base.transaction('rw', base.seances, base.series, async () => {
+    const { exercices } = (await base.seances.get(seanceId))!
+    await base.seances.update(seanceId, { exercices: retirer(exercices, exerciceId) })
+    await base.series.where('seanceId').equals(seanceId).and((s) => s.exerciceId === exerciceId).delete()
+  })
+}
+
+/** Attribue les séries d'un exercice à un autre, dans une séance passée. `saisie` : ce qu'il a fallu demander. */
+export async function remplacerExercice(
+  base: BaseCran,
+  seanceId: string,
+  ancien: Exercice,
+  nouveau: Exercice,
+  saisie: Partial<Saisie> = {},
+): Promise<void> {
+  await base.transaction('rw', base.seances, base.series, async () => {
+    const { exercices } = (await base.seances.get(seanceId))!
+    const siennes = await base.series.where('seanceId').equals(seanceId).toArray()
+    const avant = siennes.filter((s) => s.exerciceId === ancien.id)
+    const apres = attribuer(avant, ancien, nouveau, saisie)
+    const probleme = apres.map((s) => problemeSerie(nouveau, s)).find((p) => p !== null)
+    if (probleme) throw new Error(probleme)
+    await base.series.bulkDelete(avant.map((s) => s.id))
+    await base.series.bulkAdd(apres)
+    await base.seances.update(seanceId, { exercices: substituer(exercices, ancien, nouveau) })
+  })
 }
 
 /** Supprime une séance et toutes ses séries. */

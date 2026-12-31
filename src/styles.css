@@ -684,6 +684,31 @@ summary {
   color: var(--discret);
 }
 
+/* Date en toutes lettres : le vrai champ, invisible, la recouvre et ouvre le calendrier du téléphone. */
+.date {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+}
+
+.date .icone,
+.date .mot {
+  color: var(--bleu);
+}
+
+.date input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  min-width: 0;
+  opacity: 0;
+  cursor: pointer;
+  /* En dessous de 16 px, l'iPhone zoome sur le champ. */
+  font-size: 1rem;
+}
+
 /* Heure choisie à la main : toute la carte ouvre l'horloge du téléphone. */
 .heure {
   display: flex;
@@ -842,6 +867,38 @@ summary {
 
 h3.sous-titre {
   margin-top: 6px;
+}
+
+/* Le mois reste visible pendant qu'on fait défiler ses séances. */
+.mois {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  margin-top: 0;
+  padding: 10px 0 6px;
+  background: var(--fond);
+}
+
+/* Le jour, en grand : c'est par lui qu'on cherche une séance. */
+.jour {
+  flex: none;
+  width: 40px;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.jour > * {
+  display: block;
+}
+
+.jour strong {
+  font-size: 1.35rem;
+}
+
+.ligne .jour + .etendu > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .mini-courbe {

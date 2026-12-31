@@ -1,43 +1,75 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import type { BaseCran } from '../base/base'
-import { formaterJour, formaterMois, resumerSeries } from '../calculs/format'
-import { dureeEnMinutes, formaterDuree } from '../calculs/heures'
+import { jamaisRemplie } from '../base/programme'
+import { creerSeancePassee, retablirSeance, type CopieSeance } from '../base/seances'
+import { formaterJourCourt, formaterMois, resumerSeries } from '../calculs/format'
 import { parExercice, parMois, type SeancePassee } from '../calculs/historique'
 import { useDefilement } from '../composants/defilement'
 import { Dash } from '../composants/Dash'
 import { Filtres } from '../composants/Filtres'
+import { Icone } from '../composants/Icone'
+import { SeanceOubliee } from '../composants/SeanceOubliee'
 import { NOMS_FAMILLES, avecMajuscule, dansFamille, type Famille } from '../modele/groupes'
 import type { Exercice } from '../modele/types'
 import { FicheSeance } from './FicheSeance'
 
-const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`
-
 /** Toutes les séances passées, de la plus récente à la plus ancienne. */
 export function Historique({ base }: { base: BaseCran }) {
-  const [choisie, setChoisie] = useState<string | null>(null)
+  const [choisie, setChoisie] = useState<{ id: string; aRemplir?: boolean } | null>(null)
+  const [oubliee, setOubliee] = useState(false)
+  /** Séance restée sans série, retirée à la fermeture. */
+  const [retiree, setRetiree] = useState<CopieSeance | null>(null)
   /** « seance:Lundi dos » ou « exercice:identifiant ». */
   const [filtre, setFiltre] = useState('')
   const [famille, setFamille] = useState<Famille | null>(null)
   const { attributs, remonter } = useDefilement()
   const donnees = useLiveQuery(
     () =>
-      base.transaction('r', base.exercices, base.seances, base.series, async () => {
-        const [exercices, seances, series] = await Promise.all([
+      base.transaction('r', base.exercices, base.seances, base.series, base.modeles, async () => {
+        const [exercices, seances, series, modeles] = await Promise.all([
           base.exercices.orderBy('nom').toArray(),
           base.seances.toArray(),
           base.series.toArray(),
+          base.modeles.orderBy('nom').toArray(),
         ])
-        return { exercices, seances, series }
+        return { exercices, seances, series, modeles: modeles.filter((m) => !jamaisRemplie(m)) }
       }),
     [base],
   )
   if (!donnees) return <main className="ecran" />
 
-  const { exercices, seances, series } = donnees
-  const seance = seances.find((s) => s.id === choisie)
+  const { exercices, seances, series, modeles } = donnees
+  const seance = seances.find((s) => s.id === choisie?.id)
   if (seance) {
-    return <FicheSeance key={seance.id} base={base} seance={seance} {...donnees} onFermer={() => setChoisie(null)} />
+    return (
+      <FicheSeance
+        key={seance.id}
+        base={base}
+        seance={seance}
+        exercices={exercices}
+        seances={seances}
+        series={series}
+        aRemplir={choisie?.aRemplir}
+        onFermer={(vide) => {
+          setChoisie(null)
+          setRetiree(vide ?? null)
+        }}
+      />
+    )
+  }
+  if (oubliee) {
+    return (
+      <SeanceOubliee
+        modeles={modeles}
+        seances={seances}
+        onChoix={async (date, depart) => {
+          setChoisie({ id: await creerSeancePassee(base, date, depart), aRemplir: true })
+          setOubliee(false)
+        }}
+        onFermer={() => setOubliee(false)}
+      />
+    )
   }
 
   const terminees = new Set(seances.filter((s) => s.terminee).map((s) => s.id))
@@ -58,7 +90,31 @@ export function Historique({ base }: { base: BaseCran }) {
 
   return (
     <main className="ecran">
-      <h1>Historique</h1>
+      <div className="rangee">
+        <h1>Historique</h1>
+        <button
+          className="avec-icone"
+          onClick={() => {
+            setRetiree(null)
+            setOubliee(true)
+          }}
+        >
+          <Icone nom="plus" taille={20} /> Séance oubliée
+        </button>
+      </div>
+      {retiree && (
+        <div className="carte rangee" role="status">
+          <span>Séance sans série, non gardée.</span>
+          <button
+            onClick={async () => {
+              await retablirSeance(base, retiree)
+              setRetiree(null)
+            }}
+          >
+            Annuler
+          </button>
+        </div>
+      )}
       {faits.size > 1 && (
         <select
           className="champ"
@@ -103,9 +159,18 @@ export function Historique({ base }: { base: BaseCran }) {
       <div className="defile pile serree" {...attributs}>
         {mois.map(({ cle, date, seances: duMois }) => (
           <section key={cle} className="pile serree">
-            <h2 className="sous-titre">{avecMajuscule(formaterMois(date))}</h2>
+            <h2 className="sous-titre mois">{avecMajuscule(formaterMois(date))}</h2>
             {duMois.map((passee) => (
-              <LigneSeance key={passee.seance.id} passee={passee} filtre={exercice} onChoix={setChoisie} />
+              <LigneSeance
+                key={passee.seance.id}
+                passee={passee}
+                exercices={exercices}
+                filtre={exercice}
+                onChoix={(id) => {
+                  setRetiree(null)
+                  setChoisie({ id })
+                }}
+              />
             ))}
           </section>
         ))}
@@ -125,27 +190,26 @@ export function Historique({ base }: { base: BaseCran }) {
 
 interface PropsLigne {
   passee: SeancePassee
+  exercices: Exercice[]
   /** Exercice choisi : la ligne montre alors ce qui a été fait ce jour-là. */
   filtre?: Exercice
   onChoix: (id: string) => void
 }
 
-function LigneSeance({ passee: { seance, series }, filtre, onChoix }: PropsLigne) {
+function LigneSeance({ passee: { seance, series }, exercices, filtre, onChoix }: PropsLigne) {
   const travail = series.filter((s) => !s.echauffement)
-  const duree = dureeEnMinutes(seance)
-  const contenu = series.length
-    ? `${pluriel(parExercice(series).length, 'exercice')}, ${pluriel(series.length, 'série')}`
-    : 'aucune série'
+  const noms = parExercice(series).flatMap((g) => exercices.find((e) => e.id === g.exerciceId)?.nom ?? [])
   return (
     <button className="ligne" onClick={() => onChoix(seance.id)}>
+      <span className="jour">
+        <span className="discret petit">{formaterJourCourt(seance.date)}</span>{' '}
+        <strong>{Number(seance.date.slice(8))}</strong>
+      </span>{' '}
       <span className="etendu">
         <span className="nom">
           {filtre ? (travail.length ? resumerSeries(filtre, travail) : 'Échauffement seulement') : seance.nom}
-        </span>
-        <span className="discret petit">
-          {avecMajuscule(formaterJour(seance.date))} · {filtre ? seance.nom : contenu}
-          {!filtre && duree !== null && ` · ${formaterDuree(duree)}`}
-        </span>
+        </span>{' '}
+        <span className="discret petit">{filtre ? seance.nom : noms.join(', ') || 'Aucune série'}</span>
       </span>
     </button>
   )

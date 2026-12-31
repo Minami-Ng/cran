@@ -2,7 +2,7 @@
 import type { Cote, Exercice, ExerciceDeSeance, Serie } from '../modele/types'
 
 /** Regroupe les exercices en superset : [[A1, A2], [B], [C]]. */
-function blocs(exercices: ExerciceDeSeance[]): ExerciceDeSeance[][] {
+export function blocs(exercices: ExerciceDeSeance[]): ExerciceDeSeance[][] {
   const resultat: ExerciceDeSeance[][] = []
   let ouvert = false
   for (const exercice of exercices) {

@@ -127,8 +127,17 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 ## Historique et sauvegarde (étape 7)
 - Onglet « Historique » : séances terminées par mois, la plus récente d'abord. On filtre par famille de muscles, et par nom
   de séance ou par exercice. Avec un exercice, chaque ligne montre ce qui a été fait ce jour-là.
-- Fiche d'une séance : toucher une série pour la corriger, « + Série » pour en ajouter une oubliée, changer la note, le
-  nom ou la date (jamais dans le futur). Une correction s'annule ; une suppression se confirme par un second appui.
+- Une ligne : le jour en grand, le nom de la séance et ses exercices. Le mois reste affiché en haut pendant le défilement.
+- Fiche d'une séance : la date en haut (jamais dans le futur), puis les exercices. Toucher une série la corrige. Le nom, la
+  note et les heures sont repliés en bas. Un changement s'annule. Supprimer la séance se confirme, et c'est définitif.
+- « Annuler » remet la séance exactement comme elle était (`retablirSeance`) : jamais d'exercice caché dans sa liste.
+- « Changer », à côté du nom de l'exercice, comme pendant une séance : le remplacer, ou le retirer. Les règles sont dans
+  `src/seance/passee.ts`. Les séries sont gardées ; si la charge ne se compte pas pareil (barre, puis haltères), elle est
+  demandée avant, une fois pour toutes les séries. Jamais deux fois le même exercice. Le programme ne change pas.
+- « + Série » et « Ajouter un exercice » enchaînent « Valider la série 2 », puis 3, jusqu'au nombre prévu. Un exercice prévu ce
+  jour-là mais pas noté est proposé en premier.
+- « Séance oubliée » : une séance faite sans l'app. On choisit le jour (hier au départ), puis la séance, et on la remplit en un
+  appui par série. Une séance sans aucune série n'est pas gardée quand on la ferme.
 - Une séance commencée un autre jour se signale en haut de l'écran Séance, avec un bouton pour la terminer.
 - Poids du corps (Réglages) : une pesée par jour, entre 20 et 300 kg.
 - Rappel de sauvegarde, sur l'accueil seulement : 14 jours depuis la dernière sauvegarde (ou depuis la première séance
@@ -260,7 +269,7 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 |---|---|
 | `src/modele/` | description des données, types de charge, muscles, bibliothèque d'exercices, contrôle d'une série |
 | `src/base/` | base locale `cran-base`, séances, programme (exercices et modèles), pesées, sauvegarde JSON, export CSV, rappel |
-| `src/seance/` | séances du jour, Dash, ordre des exercices, exercices proches, changements à garder, série proposée, dernière performance, recherche d'exercices |
+| `src/seance/` | séances du jour, Dash, ordre des exercices, exercices proches, changements à garder, exercices d'une séance passée, série proposée, dernière performance, recherche d'exercices |
 | `src/ecrans/`, `src/composants/` | ce qui s'affiche |
 | `exemples/` | programme fictif, qui sert aussi de modèle de fichier à importer |
 | `src/calculs/` | 1RM estimé, poids du corps, heures et durées, points et axes des courbes, évolution, records, objectif, vue d'ensemble, historique par mois, bilan de fin de séance, textes affichés |

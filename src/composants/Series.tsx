@@ -128,7 +128,7 @@ export function CorrectionSerie(props: {
         </button>
       </div>
       <button className="principal" onClick={props.onFini}>
-        Valider la correction
+        Correction terminée
       </button>
     </>
   )

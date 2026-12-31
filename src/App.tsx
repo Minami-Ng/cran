@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import type { BaseCran } from './base/base'
 import { Icone } from './composants/Icone'
-import { lireEtatSeance, type SeanceAbandonnee } from './base/seances'
+import { lireEtatSeance, type CopieSeance } from './base/seances'
 import { Accueil } from './ecrans/Accueil'
 import { Historique } from './ecrans/Historique'
 import { Progression } from './ecrans/Progression'
@@ -13,7 +13,7 @@ export interface SeanceTerminee {
   id: string
   nombre: number
   /** Présent si la séance a été abandonnée : permet de changer d'avis. */
-  abandon?: SeanceAbandonnee
+  abandon?: CopieSeance
 }
 
 const ONGLETS = { seance: 'Séance', progression: 'Progression', historique: 'Historique', reglages: 'Réglages' }

@@ -314,7 +314,7 @@ export function SeanceEnCours({ base, etat, onTerminee, onPause }: Props) {
         aRemplacer={ancien}
         dansLaSeance={prevus.map((e) => e.exerciceId)}
         onChoix={(e) => executer(() => choisirExercice(e))}
-        onPasser={changer ? principal(() => passer(feuille.index)) : undefined}
+        autre={changer ? { libelle: 'Passer cet exercice', faire: principal(() => passer(feuille.index)) } : undefined}
         onFermer={() => setFeuille(prevus.length && !changer ? { type: 'liste' } : null)}
       />
     )
