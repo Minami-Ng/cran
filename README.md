@@ -28,7 +28,7 @@ Supprimer l'icône efface les données : sauvegardez-les d'abord depuis les rég
   données »). Cran le rappelle tous les 14 jours, s'il y a eu de nouvelles séances.
 
 ## Analyser ses séances
-Réglages, « Exporter en CSV » : un tableau avec une ligne par série, prêt pour Excel et Power BI en français.
+Réglages, « Tableau pour Excel ou Python », puis « Exporter en CSV » : un tableau avec une ligne par série, prêt pour Excel et Power BI en français.
 En Python :
 
 ```python

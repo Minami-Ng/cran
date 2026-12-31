@@ -71,6 +71,15 @@ describe('Historique', () => {
     await screen.findByText('Série supprimée')
   })
 
+  it('une ancienne série d’échauffement peut redevenir une série normale', async () => {
+    await base.series.update('a1', { echauffement: true })
+    await cliquer(/^Jambes/)
+    await cliquer(/^Échauffement.*50 kg x 5/)
+    await cliquer('Échauffement')
+    await waitFor(async () => expect((await base.series.get('a1'))!.echauffement).toBe(false))
+    expect((await bouton('Échauffement')).getAttribute('aria-pressed')).toBe('false')
+  })
+
   it('ajouter une série oubliée, puis un exercice oublié', async () => {
     await cliquer(/^Jambes/)
     await cliquer('Ajouter une série : Squat')

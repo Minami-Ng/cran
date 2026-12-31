@@ -11,7 +11,7 @@
     {
       "id": "exemple-seance",
       "nom": "Séance d'exemple",
-      "rappel": "Échauffe-toi 5 minutes avant de commencer.",
+      "rappel": "5 min de vélo ou de marche rapide\n10 squats sans charge, lentement",
       "exercices": [
         { "exerciceId": "exemple-squat", "series": 3, "cibleMin": 5, "cibleMax": 8, "effort": "RIR 2", "tempo": "3-1-1-0", "consigne": "Dos droit, descends en contrôlant.", "chargeDepart": 40, "enchaineAvecSuivant": true },
         { "exerciceId": "exemple-saut", "series": 3, "cibleMin": 3, "cibleMax": 3, "effort": "max" },

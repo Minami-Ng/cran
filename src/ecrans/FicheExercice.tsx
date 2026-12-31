@@ -19,7 +19,6 @@ interface Props {
 
 /** Tout ce qu'il faut pour voir si l'on progresse sur un exercice. */
 export function FicheExercice({ exercice, suivi, references, aujourdhui, onFermer }: Props) {
-  const type = TYPES_CHARGE[exercice.typeCharge]
   return (
     <section className="feuille" role="dialog" aria-label={exercice.nom}>
       <header>
@@ -44,12 +43,6 @@ export function FicheExercice({ exercice, suivi, references, aujourdhui, onFerme
             <p className="discret petit">Pour mémoire : ils ne comptent ni dans la courbe, ni dans les records.</p>
           </section>
         )}
-        {type.convention && (
-          <p className="discret petit">
-            {type.nom} : {type.convention}.
-            {type.memeMachine && ' Les charges ne se comparent que sur la même machine.'}
-          </p>
-        )}
       </div>
     </section>
   )
@@ -57,6 +50,7 @@ export function FicheExercice({ exercice, suivi, references, aujourdhui, onFerme
 
 function Chiffres({ suivi, aujourdhui }: { suivi: Suivi; aujourdhui: DateJour }) {
   const { exercice, seances, series, derniere, courbes } = suivi
+  const type = TYPES_CHARGE[exercice.typeCharge]
   const [indicateur, setIndicateur] = useState(suivi.indicateur)
   const { points, evolution } = courbes.find((c) => c.indicateur === indicateur) ?? courbes[0]!
   const meilleur = meilleurPoint(points, plusBasEstMieux(exercice, indicateur))
@@ -126,15 +120,6 @@ function Chiffres({ suivi, aujourdhui }: { suivi: Suivi; aujourdhui: DateJour })
         </p>
       )}
 
-      {indicateur === 'estimation' && (
-        <p className="discret petit">
-          1RM estimé : la charge que tu pourrais soulever une seule fois, calculée d'après tes séries de 10 reps au
-          plus. Un tempo lent, ou une série arrêtée loin de l'échec, donne un résultat trop bas.
-          {nonEstimees > 0 &&
-            ` Sans point sur la courbe : ${nonEstimees} séance${nonEstimees > 1 ? 's' : ''} avec une série plus longue.`}
-        </p>
-      )}
-
       {records.length > 0 && (
         <table className="records">
           <caption>Records</caption>
@@ -148,6 +133,28 @@ function Chiffres({ suivi, aujourdhui }: { suivi: Suivi; aujourdhui: DateJour })
             ))}
           </tbody>
         </table>
+      )}
+
+      {(type.convention || indicateur === 'estimation') && (
+        <details className="discret">
+          <summary>Comprendre ces chiffres</summary>
+          <div className="pile serree">
+            {indicateur === 'estimation' && (
+              <p>
+                1RM estimé : la charge que tu pourrais soulever une seule fois, calculée d'après tes séries de 10 reps
+                au plus. Un tempo lent, ou une série arrêtée loin de l'échec, donne un résultat trop bas.
+                {nonEstimees > 0 &&
+                  ` Sans point sur la courbe : ${nonEstimees} séance${nonEstimees > 1 ? 's' : ''} avec une série plus longue.`}
+              </p>
+            )}
+            {type.convention && (
+              <p>
+                {type.nom} : {type.convention}.
+                {type.memeMachine && ' Les charges ne se comparent que sur la même machine.'}
+              </p>
+            )}
+          </div>
+        </details>
       )}
 
       {points.length > 1 && (

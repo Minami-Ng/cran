@@ -6,6 +6,7 @@ import { dateDuJour } from '../calculs/dates'
 import { formaterDate, resumerSeries } from '../calculs/format'
 import { estNouveauRecord } from '../calculs/records'
 import { ChoixExercice } from '../composants/ChoixExercice'
+import { Echauffement } from '../composants/Echauffement'
 import { ListeExercices } from '../composants/ListeExercices'
 import { CorrectionSerie, DELAI_ANTI_REBOND, GrilleSeries, NouvelleSerie } from '../composants/Series'
 import type { Exercice, ExerciceDeSeance, Serie } from '../modele/types'
@@ -113,6 +114,26 @@ export function SeanceEnCours({ base, etat, onTerminee }: Props) {
     setFeuille(null)
   }
 
+  if (seance.rappel?.trim() && !seance.echauffementFait && duJour.length === 0) {
+    return (
+      <Echauffement
+        seance={seance.nom}
+        etapes={seance.rappel}
+        onFait={principal(async () => void (await base.seances.update(seance.id, { echauffementFait: true })))}
+        // Sans aucune série, terminer la séance l'efface : on revient au choix.
+        onChanger={() => executer(async () => void (await terminerSeance(base, seance.id)))}
+      />
+    )
+  }
+
+  const enAttente = exercice ? coteEnAttente(duJour.filter((s) => s.exerciceId === exercice.id)) : null
+  /** Vrai si l'exercice se note un côté après l'autre : choisi aujourd'hui, sinon comme la dernière fois. */
+  const estSepare = (id: string) =>
+    exercices.get(id)?.parCote === true &&
+    (separes[id] ??
+      dernierePerformance(id, seances, series, seance)?.series.some((s) => s.cote) ??
+      false)
+
   if (feuille?.type === 'liste') {
     return (
       <ListeExercices
@@ -130,6 +151,8 @@ export function SeanceEnCours({ base, etat, onTerminee }: Props) {
           })
         }
         onRemplacer={(i) => setFeuille({ type: 'remplacer', index: i })}
+        estSepare={estSepare}
+        onSeparer={(id) => setSepares({ ...separes, [id]: !estSepare(id) })}
         onAjouter={() => setFeuille({ type: 'ajouter' })}
         onNote={(note) => base.seances.update(seance.id, { note })}
         onTerminer={() => executer(terminer)}
@@ -169,16 +192,13 @@ export function SeanceEnCours({ base, etat, onTerminee }: Props) {
   const lettres = reperes(prevus)
   const repere = lettres[index]!
 
-  const enAttente = coteEnAttente(faites)
-  const separe =
-    exercice.parCote &&
-    (enAttente !== null || (separes[exercice.id] ?? derniere?.series.some((s) => s.cote) ?? false))
-  const cote = separe ? (enAttente ?? 'gauche') : null
+  // Un côté déjà commencé se finit toujours.
+  const cote = enAttente ?? (estSepare(exercice.id) ? 'gauche' : null)
   const rang = parRang(faites).length + (enAttente ? 0 : 1)
   const fini = reste[index] === 0 && !enAttente && !enPlus
   const suivant = exerciceSuivant(reste, index)
 
-  async function valider(saisie: Saisie, echauffement: boolean) {
+  async function valider(saisie: Saisie) {
     if (!exercice) return
     if (chargeObligatoire(exercice) && saisie.charge === undefined) {
       setInfo({ texte: "Indique d'abord la charge.", erreur: true })
@@ -190,16 +210,16 @@ export function SeanceEnCours({ base, etat, onTerminee }: Props) {
       ...(saisie.charge !== undefined && { charge: saisie.charge }),
       [exercice.mesure]: saisie.quantite,
       ...(cote && { cote }),
-      echauffement,
+      echauffement: false,
     })
     const apres = [...duJour, serie]
     const resteEnsuite = restantes(prevus, apres)
     const coteRestant = coteEnAttente(apres.filter((s) => s.exerciceId === exercice.id))
-    const prochain = echauffement || coteRestant ? index : apresSerie(prevus, resteEnsuite, index)
+    const prochain = coteRestant ? index : apresSerie(prevus, resteEnsuite, index)
     setCourantId(prevus[prochain]!.exerciceId)
     setEnPlus(false)
 
-    const nom = echauffement ? 'Échauffement enregistré' : `${repere}, série ${rang} enregistrée`
+    const nom = `${repere}, série ${rang} enregistrée`
     const record = estNouveauRecord(exercice, serie, series)
     setInfo({
       texte: record ? `${nom}. Record : ${resumerSeries(exercice, [serie])}` : nom,
@@ -264,17 +284,15 @@ export function SeanceEnCours({ base, etat, onTerminee }: Props) {
         exercice={exercice}
         initiale={initiale}
         libelle={`Valider la série ${rang}${cote ? `, ${cote}` : ''}`}
-        separe={separe}
-        onSeparer={enAttente ? undefined : () => setSepares({ ...separes, [exercice.id]: !separe })}
         onModifier={() => info?.erreur && setInfo(null)}
-        onValider={(saisie, echauffement) => principal(() => valider(saisie, echauffement))()}
+        onValider={(saisie) => principal(() => valider(saisie))()}
       />
     )
   }
 
   return (
     <main className="ecran">
-      <header className="rangee">
+      <header className="rangee navigation">
         <button aria-label="Exercice précédent" disabled={index === 0} onClick={() => allerA(index - 1)}>
           ‹
         </button>
@@ -297,7 +315,6 @@ export function SeanceEnCours({ base, etat, onTerminee }: Props) {
             <button onClick={() => executer(terminer)}>Terminer</button>
           </div>
         )}
-        {duJour.length === 0 && seance.rappel && <p className="carte">{seance.rappel}</p>}
         <h1>{exercice.nom}</h1>
         <p className="cible">{texteCible(exercice, prevu)}</p>
         <p className="derniere">
@@ -310,7 +327,7 @@ export function SeanceEnCours({ base, etat, onTerminee }: Props) {
             Enchaîne avec {lettres[index + 1]} : {exercices.get(prevus[index + 1]!.exerciceId)?.nom}
           </p>
         )}
-        <Conseils prevu={prevu} />
+        <Consignes key={exercice.id} prevu={prevu} ouvert={!derniere && faites.length === 0} />
         {prevu.passe && <p className="discret">Exercice passé aujourd'hui.</p>}
         <GrilleSeries
           exercice={exercice}
@@ -357,26 +374,25 @@ function texteCible(exercice: Exercice, prevu: ExerciceDeSeance): string {
   return [cible, effort, tempo && `tempo ${tempo}`].filter(Boolean).join(' · ')
 }
 
-/** Consigne courte, et sens du RIR et du tempo pour qui les découvre. */
-function Conseils({ prevu: { effort, tempo, consigne } }: { prevu: ExerciceDeSeance }) {
+/** Consigne, RIR et tempo. Ouvert tant qu'on découvre l'exercice, à un appui ensuite. */
+function Consignes({ prevu: { effort, tempo, consigne }, ouvert }: { prevu: ExerciceDeSeance; ouvert: boolean }) {
   const phases = tempo?.match(/^(\d+)-(\d+)-(\d+)-(\d+)$/)
   const rir = effort?.match(/^RIR (\d)$/)
+  if (!consigne && !phases && !rir) return null
 
   return (
-    <>
-      {consigne && <p className="discret">{consigne}</p>}
-      {(phases || rir) && (
-        <details className="discret">
-          <summary>Que veulent dire ces chiffres ?</summary>
-          {rir && <p>RIR {rir[1]} : arrête-toi quand tu pourrais encore faire {rir[1]} reps, pas plus.</p>}
-          {phases && (
-            <p>
-              Tempo : {phases[1]} s de descente, {phases[2]} s de pause en bas, {phases[3]} s de montée, {phases[4]} s
-              de pause en haut.
-            </p>
-          )}
-        </details>
-      )}
-    </>
+    <details className="discret" open={ouvert}>
+      <summary>Consignes</summary>
+      <div className="pile serree">
+        {consigne && <p>{consigne}</p>}
+        {rir && <p>RIR {rir[1]} : arrête-toi quand tu pourrais encore faire {rir[1]} reps, pas plus.</p>}
+        {phases && (
+          <p>
+            Tempo : {phases[1]} s de descente, {phases[2]} s de pause en bas, {phases[3]} s de montée, {phases[4]} s de
+            pause en haut.
+          </p>
+        )}
+      </div>
+    </details>
   )
 }

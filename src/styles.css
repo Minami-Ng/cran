@@ -80,8 +80,12 @@ h3 {
 }
 
 .accueil .bas {
-  max-height: 75%;
+  max-height: 80%;
   overflow-y: auto;
+}
+
+.accueil .bas > * {
+  flex: none;
 }
 
 /* Plusieurs séances au choix : boutons plus sobres, tous visibles d'un coup. */
@@ -194,6 +198,35 @@ button[aria-current='step'] {
   border-color: var(--accent);
 }
 
+/* En haut de la séance : utile, mais discret. */
+.navigation button {
+  border-color: transparent;
+  background: none;
+  color: var(--discret);
+}
+
+.navigation button:not(.etendu) {
+  padding: 0;
+  font-size: 1.8rem;
+  line-height: 1;
+}
+
+.navigation button:disabled {
+  visibility: hidden;
+}
+
+.etapes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 1.15rem;
+}
+
+.etapes li {
+  padding: 12px 0;
+  border-top: 1px solid #333;
+}
+
 .puces {
   display: flex;
   flex-wrap: wrap;
@@ -301,7 +334,7 @@ button[aria-current='step'] {
 }
 
 summary {
-  padding: 10px 0;
+  padding: 13px 0; /* 48 px de haut avec le texte */
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -328,6 +361,8 @@ summary {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
+  min-height: 60px; /* toucher à côté du chiffre ouvre aussi le clavier */
 }
 
 .valeur {

@@ -51,7 +51,7 @@ export interface ExercicePrevu {
 export interface ModeleSeance {
   id: string
   nom: string
-  /** Affiché avant la première série. Exemple : rappel de l'échauffement. */
+  /** Échauffement, une étape par ligne. Il se valide une fois, avant le premier exercice. */
   rappel?: string
   exercices: ExercicePrevu[]
   /** Dernière modification faite dans l'app. Absent = tel qu'importé d'un fichier. */
@@ -74,8 +74,9 @@ export interface Seance {
   /** Modèle d'origine, s'il y en a un. */
   modeleId?: string
   nom: string
-  /** Rappel repris du modèle, affiché avant la première série (échauffement...). */
+  /** Échauffement repris du modèle, une étape par ligne. */
   rappel?: string
+  echauffementFait?: boolean
   note?: string
   /**
    * Copie du modèle au démarrage : ajouter, passer ou remplacer un exercice pendant la séance

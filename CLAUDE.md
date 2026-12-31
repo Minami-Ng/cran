@@ -126,6 +126,19 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 - Un effet React ne doit rien renvoyer d'autre qu'une fonction : `scrollIntoView` renvoie une promesse dans les
   navigateurs récents, et une flèche sans accolades fait alors planter l'écran.
 
+## Écrans allégés (31/12/2026)
+- Chaque écran répond à « qu'est-ce que je fais maintenant ? ». Le reste est retiré, ou rangé à un appui.
+- Échauffement : une étape au départ de la séance (`rappel` du modèle, une étape par ligne), validée en un appui et
+  mémorisée dans la séance (`echauffementFait`). Elle ne revient pas. Sans texte d'échauffement, pas d'étape.
+- On ne note plus de série d'échauffement. Le champ `echauffement` reste pour les anciennes données : exclu des calculs,
+  présent dans le CSV, et une ancienne série peut redevenir normale depuis sa correction.
+- Entre les compteurs et « Valider », aucun bouton. « Noter chaque côté » est dans la liste des exercices.
+- Consigne, RIR et tempo sont dans le volet « Consignes », ouvert seulement la première fois qu'on fait l'exercice.
+- Accueil : une séance dont le nom commence par le jour (« Lundi dos ») est seule proposée ce jour-là
+  (`src/seance/duJour.ts`). Les autres, la séance vide, « refaire la dernière » et « sans match » sont sous
+  « Autres choix ».
+- Réglages : l'état de l'appareil ne s'affiche que s'il y a un problème ; l'export CSV est dans un volet.
+
 ## Exemples de calcul attendus (fictifs)
 | Série | Résultat |
 |---|---|
@@ -160,7 +173,7 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 |---|---|
 | `src/modele/` | description des données, types de charge, contrôle d'une série |
 | `src/base/` | base locale `cran-base`, séances, programme (exercices et modèles), pesées, sauvegarde JSON, export CSV, rappel |
-| `src/seance/` | ordre des exercices, série proposée, dernière performance, recherche d'exercices |
+| `src/seance/` | séances du jour, ordre des exercices, série proposée, dernière performance, recherche d'exercices |
 | `src/ecrans/`, `src/composants/` | ce qui s'affiche |
 | `exemples/` | programme fictif, qui sert aussi de modèle de fichier à importer |
 | `src/calculs/` | 1RM estimé, poids du corps, points et axes des courbes, évolution, records, historique par mois, textes affichés |

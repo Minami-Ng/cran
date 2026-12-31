@@ -74,7 +74,7 @@ export function FicheSeance({ base, seance, exercices, seances, series, onFermer
       setInfo(null)
     })
 
-  async function valider(exercice: Exercice, cote: Serie['cote'] | null, saisie: Saisie, echauffement: boolean) {
+  async function valider(exercice: Exercice, cote: Serie['cote'] | null, saisie: Saisie) {
     if (chargeObligatoire(exercice) && saisie.charge === undefined) {
       setInfo({ texte: "Indique d'abord la charge.", erreur: true })
       return
@@ -92,11 +92,11 @@ export function FicheSeance({ base, seance, exercices, seances, series, onFermer
         ...(saisie.charge !== undefined && { charge: saisie.charge }),
         [exercice.mesure]: saisie.quantite,
         ...(cote && { cote }),
-        echauffement,
+        echauffement: false,
       })
     })
     // Après la gauche, on reste ouvert pour noter la droite.
-    if (cote !== 'gauche' || echauffement) setAction(null)
+    if (cote !== 'gauche') setAction(null)
     setInfo({ texte: `${exercice.nom} : série ajoutée`, annuler: () => base.series.delete(serie.id) })
   }
 
@@ -155,7 +155,7 @@ export function FicheSeance({ base, seance, exercices, seances, series, onFermer
           initiale={preremplir(prevu, avant, faites, cote)}
           libelle={`Ajouter la série${cote ? `, ${cote}` : ''}`}
           onModifier={() => info?.erreur && setInfo(null)}
-          onValider={(saisie, echauffement) => executer(() => valider(exercice, cote, saisie, echauffement))}
+          onValider={(saisie) => executer(() => valider(exercice, cote, saisie))}
         />
         <button className="lien" onClick={() => ouvrir(null)}>
           Ne rien ajouter

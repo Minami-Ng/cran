@@ -143,29 +143,25 @@ export function Reglages({ base }: { base: BaseCran }) {
           </p>
           <ImportFichier base={base} libelle="Importer un fichier" />
         </section>
-        <section className="pile">
-          <h2>Tableau de mes séries</h2>
-          <p className="discret">
-            Un fichier CSV, une ligne par série, pour Excel, Power BI ou Python. Il ne remplace pas la sauvegarde.
+        {/* Rien à signaler quand tout va bien. */}
+        {horsLigne === false && (
+          <p className="carte">Pas encore prêt à fonctionner sans réseau : ouvre l'app une fois avec du réseau.</p>
+        )}
+        {protege === false && infos !== undefined && infos.seances > 0 && (
+          <p className="carte">
+            S'il manque de place, le téléphone pourrait effacer tes données : pense à les sauvegarder.
           </p>
-          <button onClick={() => exporter('csv')}>Exporter en CSV</button>
-          <p aria-live="polite" className="discret">
-            {message?.de === 'csv' && message.texte}
-          </p>
-        </section>
-        <section className="pile">
-          <h2>Sur cet appareil</h2>
-          <p className="discret">
-            {horsLigne
-              ? 'Prêt à fonctionner sans réseau.'
-              : "Pas encore prêt à fonctionner sans réseau : ouvre l'app une fois avec du réseau."}
-          </p>
-          <p className="discret">
-            {protege
-              ? 'Stockage protégé : le navigateur ne supprimera pas tes données pour faire de la place.'
-              : "Stockage non protégé pour l'instant : le navigateur pourrait supprimer tes données s'il manque de place."}
-          </p>
-        </section>
+        )}
+        <details>
+          <summary>Tableau pour Excel ou Python</summary>
+          <div className="pile">
+            <p className="discret">Une ligne par série, au format CSV. Il ne remplace pas la sauvegarde.</p>
+            <button onClick={() => exporter('csv')}>Exporter en CSV</button>
+            <p aria-live="polite" className="discret">
+              {message?.de === 'csv' && message.texte}
+            </p>
+          </div>
+        </details>
       </div>
     </main>
   )

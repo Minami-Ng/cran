@@ -12,6 +12,9 @@ interface Props {
   onDeplacer: (index: number, sens: -1 | 1) => void
   onPasser: (index: number) => void
   onRemplacer: (index: number) => void
+  /** Vrai si l'exercice se note un côté après l'autre. */
+  estSepare: (exerciceId: string) => boolean
+  onSeparer: (exerciceId: string) => void
   onAjouter: () => void
   onNote: (note: string) => void
   onTerminer: () => void
@@ -61,6 +64,14 @@ export function ListeExercices(props: Props) {
                   <button onClick={() => props.onDeplacer(i, 1)}>Descendre</button>
                   <button onClick={() => props.onRemplacer(i)}>Remplacer</button>
                   <button onClick={() => props.onPasser(i)}>{prevu.passe ? 'Reprendre' : 'Passer'}</button>
+                  {exercices.get(prevu.exerciceId)?.parCote && (
+                    <button
+                      aria-pressed={props.estSepare(prevu.exerciceId)}
+                      onClick={() => props.onSeparer(prevu.exerciceId)}
+                    >
+                      Noter chaque côté
+                    </button>
+                  )}
                 </div>
               )}
             </div>

@@ -118,10 +118,10 @@ export function EditeurModele({ base, modele: initial, onFermer }: Props) {
           {prevus.length === 0 && <p className="discret">Aucun exercice pour l'instant.</p>}
         </div>
         <label className="pile serree">
-          <span>Rappel affiché au début (échauffement...)</span>
+          <span>Échauffement, une étape par ligne</span>
           <textarea
             className="champ"
-            rows={3}
+            rows={5}
             value={modele.rappel ?? ''}
             onChange={(e) => modifier({ rappel: e.target.value || undefined })}
           />

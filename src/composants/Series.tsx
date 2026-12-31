@@ -44,11 +44,8 @@ export function NouvelleSerie(props: {
   exercice: Exercice
   initiale: Saisie
   libelle: string
-  separe?: boolean
-  /** Absent quand on ne peut pas changer : il reste un côté à faire, ou la séance est déjà passée. */
-  onSeparer?: () => void
   onModifier?: () => void
-  onValider: (saisie: Saisie, echauffement: boolean) => void
+  onValider: (saisie: Saisie) => void
 }) {
   const { exercice, initiale } = props
   const chargeZero = exercice.typeCharge === 'poids-du-corps' || exercice.typeCharge === 'assiste'
@@ -56,7 +53,6 @@ export function NouvelleSerie(props: {
     ...initiale,
     charge: initiale.charge ?? (chargeZero ? 0 : undefined),
   })
-  const [echauffement, setEchauffement] = useState(false)
 
   return (
     <>
@@ -68,20 +64,8 @@ export function NouvelleSerie(props: {
           props.onModifier?.()
         }}
       />
-      <div className="puces">
-        {exercice.typeCharge !== 'sans-charge' && (
-          <button aria-pressed={echauffement} onClick={() => setEchauffement(!echauffement)}>
-            Échauffement
-          </button>
-        )}
-        {exercice.parCote && props.onSeparer && (
-          <button aria-pressed={props.separe} onClick={props.onSeparer}>
-            Côtés séparés
-          </button>
-        )}
-      </div>
-      <button className="principal" onClick={() => props.onValider(saisie, echauffement)}>
-        {echauffement ? "Valider l'échauffement" : props.libelle}
+      <button className="principal" onClick={() => props.onValider(saisie)}>
+        {props.libelle}
       </button>
     </>
   )
@@ -100,6 +84,7 @@ export function CorrectionSerie(props: {
   const { exercice } = props
   // Copie locale : deux appuis rapides sur + partent toujours de la dernière valeur affichée.
   const [serie, setSerie] = useState(props.serie)
+  const [etaitEchauffement] = useState(props.serie.echauffement)
   const [confirmation, setConfirmation] = useState(false)
   const demandeLe = useRef(0)
 
@@ -129,7 +114,8 @@ export function CorrectionSerie(props: {
         }
       />
       <div className="puces">
-        {exercice.typeCharge !== 'sans-charge' && (
+        {/* L'app ne crée plus de série d'échauffement, mais une ancienne doit pouvoir redevenir normale. */}
+        {etaitEchauffement && (
           <button aria-pressed={serie.echauffement} onClick={() => modifier({ echauffement: !serie.echauffement })}>
             Échauffement
           </button>

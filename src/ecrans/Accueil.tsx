@@ -11,6 +11,7 @@ import { formaterDate } from '../calculs/format'
 import { EditeurModele } from '../composants/EditeurModele'
 import { ImportFichier } from '../composants/ImportFichier'
 import type { ModeleSeance } from '../modele/types'
+import { seancesDuJour } from '../seance/duJour'
 
 interface Props {
   base: BaseCran
@@ -29,6 +30,7 @@ const aInstaller = () =>
 export function Accueil({ base, terminee, onDepart }: Props) {
   const [edition, setEdition] = useState<ModeleSeance | null>(null)
   const [semaineSansMatch, setSemaineSansMatch] = useState(false)
+  const [autresChoix, setAutresChoix] = useState(false)
   const [sauvegarde, setSauvegarde] = useState(derniereSauvegarde)
   const [echec, setEchec] = useState(false)
   const donnees = useLiveQuery(async () => {
@@ -54,6 +56,8 @@ export function Accueil({ base, terminee, onDepart }: Props) {
     s.exercices.some((e) => e.serieEnPlus),
   )
   const creer = async () => setEdition(await creerModele(base))
+  const prevues = seancesDuJour(modeles, dateDuJour())
+  const proposees = prevues.length > 0 && !autresChoix ? prevues : modeles
 
   async function demarrer(depart: Depart) {
     // Demande au navigateur de ne pas effacer les données pour gagner de la place.
@@ -124,23 +128,32 @@ export function Accueil({ base, terminee, onDepart }: Props) {
           </>
         ) : (
           <>
-            {derniere && (
-              <button onClick={() => demarrer(derniere)}>
-                Refaire la dernière : {derniere.nom} ({formaterDate(derniere.date, dateDuJour())})
+            {autresChoix ? (
+              <>
+                {derniere && (
+                  <button onClick={() => demarrer(derniere)}>
+                    Refaire la dernière : {derniere.nom} ({formaterDate(derniere.date, dateDuJour())})
+                  </button>
+                )}
+                <div className="puces">
+                  <button onClick={() => demarrer({ nom: 'Séance libre', exercices: [] })}>Séance vide</button>
+                  {avecSerieEnPlus && (
+                    <button aria-pressed={semaineSansMatch} onClick={() => setSemaineSansMatch(!semaineSansMatch)}>
+                      Sans match : +1 série
+                    </button>
+                  )}
+                </div>
+              </>
+            ) : (
+              <button className="lien discret" onClick={() => setAutresChoix(true)}>
+                Autres choix
               </button>
             )}
-            <div className="puces">
-              <button onClick={() => demarrer({ nom: 'Séance libre', exercices: [] })}>Séance vide</button>
-              {avecSerieEnPlus && (
-                <button aria-pressed={semaineSansMatch} onClick={() => setSemaineSansMatch(!semaineSansMatch)}>
-                  Sans match : +1 série
-                </button>
-              )}
-            </div>
-            {modeles.map((m) => (
+            {proposees === prevues && <h2>Aujourd'hui</h2>}
+            {proposees.map((m) => (
               <button
                 key={m.id}
-                className={modeles.length === 1 ? 'principal' : 'modele'}
+                className={proposees.length === 1 ? 'principal' : 'modele'}
                 onClick={() => demarrer({ ...m, modeleId: m.id })}
               >
                 {m.nom}
