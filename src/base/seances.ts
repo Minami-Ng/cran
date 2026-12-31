@@ -2,6 +2,7 @@ import { dateDuJour } from '../calculs/dates'
 import type { ExerciceDeSeance, Exercice, ModeleSeance, Seance, Serie } from '../modele/types'
 import { problemeDate, problemeSerie } from '../modele/validation'
 import type { BaseCran } from './base'
+import { aRefaire } from '../seance/deroulement'
 import { NOM_NOUVEAU, enregistrerModele } from './programme'
 
 export interface Depart {
@@ -15,7 +16,7 @@ export interface Depart {
 
 /** Copie pour le jour même. Une semaine sans match ajoute une série aux exercices prévus pour cela. */
 const copier = (exercices: ExerciceDeSeance[], semaineSansMatch: boolean): ExerciceDeSeance[] =>
-  exercices.map(({ passe: _passe, serieAjoutee, ...prevu }) => {
+  aRefaire(exercices).map(({ passe: _passe, serieAjoutee, ...prevu }) => {
     const series = prevu.series - (serieAjoutee ? 1 : 0)
     return semaineSansMatch && prevu.serieEnPlus
       ? { ...prevu, series: series + 1, serieAjoutee: true }

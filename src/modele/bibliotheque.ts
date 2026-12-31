@@ -149,6 +149,12 @@ export const BIBLIOTHEQUE: Exercice[] = Object.entries(LISTE).flatMap(([type, li
 
 const nomsDe = (e: Exercice) => [e.nom, ...e.alias].map(simplifier)
 
+/** Le même exercice dans la bibliothèque, même sous un autre nom. */
+export function connuDeLaBibliotheque(exercice: Exercice): Exercice | undefined {
+  const noms = nomsDe(exercice)
+  return BIBLIOTHEQUE.find((e) => e.id === exercice.id || nomsDe(e).some((nom) => noms.includes(nom)))
+}
+
 /** Exercices de la bibliothèque qu'on n'a pas encore, même sous un autre nom. */
 export function horsDeMaListe(miens: Exercice[]): Exercice[] {
   // L'identifiant compte aussi : un exercice de la bibliothèque a pu être renommé.

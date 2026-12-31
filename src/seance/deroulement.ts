@@ -182,22 +182,36 @@ export function ajouter(
 }
 
 /**
- * Remplace un exercice en gardant sa place et sa cible. Si des séries sont déjà notées,
- * l'ancien reste dans la séance, marqué comme passé : rien de fait n'est perdu.
+ * La liste à refaire une autre fois. Un exercice remplacé en cours de route disparaît, sauf s'il a été repris, et son
+ * remplaçant retrouve le nombre de séries prévu au départ.
+ */
+export function aRefaire(exercices: ExerciceDeSeance[]): ExerciceDeSeance[] {
+  const prevues = new Map<string, number>()
+  return exercices.flatMap(({ remplacePar, ...prevu }) => {
+    const series = prevues.get(prevu.exerciceId) ?? prevu.series
+    if (!prevu.passe || !remplacePar) return { ...prevu, series }
+    prevues.set(remplacePar, series)
+    return []
+  })
+}
+
+/**
+ * Remplace un exercice en gardant sa place et sa cible. Si des séries sont déjà notées, rien de fait n'est perdu :
+ * l'ancien reste dans la séance, seul sur la page d'avant, et le nouveau ne prend que les séries qui restent.
  */
 export function remplacer(
   exercices: ExerciceDeSeance[],
   index: number,
   ancien: Exercice,
   nouveau: Exercice,
-  dejaCommence: boolean,
+  faites: number,
 ): ExerciceDeSeance[] {
   const liste = blocs(exercices).flat()
   const prevu = liste[index]!
   const cible =
     ancien.mesure === nouveau.mesure
       ? {
-          series: prevu.series,
+          series: Math.max(1, prevu.series - faites),
           cibleMin: prevu.cibleMin,
           cibleMax: prevu.cibleMax,
           effort: prevu.effort,
@@ -211,9 +225,8 @@ export function remplacer(
     ...cible,
     enchaineAvecSuivant: prevu.enchaineAvecSuivant,
   }
-  if (!dejaCommence) return liste.with(index, remplacant)
+  if (faites === 0) return liste.with(index, remplacant)
 
-  const enchaine = prevu.enchaineAvecSuivant || liste[index - 1]?.enchaineAvecSuivant
-  const garde = { ...prevu, passe: true, enchaineAvecSuivant: enchaine }
-  return [...liste.slice(0, index), garde, remplacant, ...liste.slice(index + 1)]
+  const garde = { ...prevu, passe: true, remplacePar: nouveau.id, enchaineAvecSuivant: false }
+  return liste.with(index, remplacant).toSpliced(localiser(blocs(liste), index).debut, 0, garde)
 }

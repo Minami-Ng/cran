@@ -18,6 +18,11 @@ it('rien à garder si rien n’a changé, même avec un exercice passé ou une s
   expect(aGarder(modele, [])).toBeNull()
 })
 
+it('un exercice remplacé en cours de route laisse sa place dans le programme, avec toutes ses séries', () => {
+  const liste = aGarder(modele, [{ ...modele[0]!, passe: true, remplacePar: 'c' }, prevu('c', { series: 1 }), modele[1]!])
+  expect(liste).toMatchObject([{ exerciceId: 'c', series: 3 }, { exerciceId: 'b', series: 3 }])
+})
+
 it('garde l’ordre, les ajouts, les supersets et le nombre de séries, avec les consignes du modèle', () => {
   const { consigne: _consigne, ...sansConsigne } = modele[0]!
   const liste = aGarder(modele, [prevu('b', { enchaineAvecSuivant: true }), { ...sansConsigne, series: 4, passe: true }, prevu('c')])

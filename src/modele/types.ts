@@ -77,6 +77,8 @@ export interface ModeleSeance {
 export interface ExerciceDeSeance extends ExercicePrevu {
   /** Vrai si l'exercice a été passé ce jour-là. */
   passe?: boolean
+  /** Exercice qui a pris sa place en cours de route : celui-ci ne reste que pour ses séries déjà notées. */
+  remplacePar?: string
   /** Vrai si `series` compte déjà la série en plus d'une semaine sans match. */
   serieAjoutee?: boolean
 }

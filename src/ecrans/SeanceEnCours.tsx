@@ -34,6 +34,7 @@ import {
   indexDeReprise,
   pageDe,
   pagesDe,
+  parRang,
   prochainTour,
   remplacer,
   reperes,
@@ -50,7 +51,10 @@ interface Info {
   annuler?: () => Promise<unknown>
 }
 
-type Feuille = { type: 'liste' | 'quitter' | 'ajouter' | 'fin' } | { type: 'remplacer'; index: number }
+type Feuille =
+  | { type: 'liste' | 'quitter' | 'ajouter' | 'fin' }
+  /** Depuis la liste, ou avec « Changer » depuis l'exercice, qui permet aussi de le passer. */
+  | { type: 'remplacer' | 'changer'; index: number }
 
 interface Props {
   base: BaseCran
@@ -117,8 +121,30 @@ export function SeanceEnCours({ base, etat, onTerminee, onPause }: Props) {
 
   async function changerListe(liste: ExerciceDeSeance[], texte: string) {
     await base.seances.update(seance.id, { exercices: liste })
-    setInfo({ texte, annuler: () => base.seances.update(seance.id, { exercices: prevus }) })
+    setInfo({
+      texte,
+      annuler: async () => {
+        await base.seances.update(seance.id, { exercices: prevus })
+        setCourantId(exercice?.id ?? null) // on revient là où l'on était
+      },
+    })
   }
+
+  /** Passe l'exercice et va au suivant. Dans un superset, on reste sur la page tant que l'autre n'est pas fini. */
+  async function passer(i: number) {
+    const liste = prevus.with(i, { ...prevus[i]!, passe: true })
+    await changerListe(liste, `Passé : ${exercices.get(prevus[i]!.exerciceId)!.nom}`)
+    const encore = restantes(liste, duJour)
+    const { debut, fin } = pageDe(prevus, i)
+    const resteIci = encore.slice(debut, fin + 1).some((r) => r > 0)
+    const suivant = resteIci ? i : (exerciceSuivant(encore, fin) ?? i)
+    setCourantId(prevus[suivant]!.exerciceId)
+    setCorrection(null)
+    setEnPlus(false)
+    setFeuille(null)
+  }
+
+  const reprendre = (liste: ExerciceDeSeance[]) => liste.map((e) => ({ ...e, passe: false, remplacePar: undefined }))
 
   /** La page de fin s'ouvre d'abord : c'est elle qui enregistre. Sans aucune série, il n'y a rien à montrer. */
   const terminer = () => (duJour.length > 0 ? setFeuille({ type: 'fin' }) : enregistrer())
@@ -139,10 +165,10 @@ export function SeanceEnCours({ base, etat, onTerminee, onPause }: Props) {
       setInfo({ texte: 'Déjà dans la séance.' })
       return
     }
-    if (feuille?.type === 'remplacer') {
+    if (feuille && 'index' in feuille) {
       const ancien = exercices.get(prevus[feuille.index]!.exerciceId)!
-      const commence = duJour.some((s) => s.exerciceId === ancien.id)
-      await changerListe(remplacer(prevus, feuille.index, ancien, nouveau, commence), `Remplacé : ${ancien.nom}`)
+      const faites = parRang(duJour.filter((s) => s.exerciceId === ancien.id)).length
+      await changerListe(remplacer(prevus, feuille.index, ancien, nouveau, faites), `Remplacé : ${ancien.nom}`)
     } else {
       await changerListe(ajouter(prevus, index, nouveau), `Ajouté : ${nouveau.nom}`)
     }
@@ -255,7 +281,8 @@ export function SeanceEnCours({ base, etat, onTerminee, onPause }: Props) {
         onPasser={(i) =>
           executer(async () => {
             const passe = !prevus[i]!.passe
-            await changerListe(prevus.with(i, { ...prevus[i]!, passe }), passe ? 'Exercice passé' : 'Exercice repris')
+            const change = passe ? { ...prevus[i]!, passe } : reprendre([prevus[i]!])[0]!
+            await changerListe(prevus.with(i, change), passe ? 'Exercice passé' : 'Exercice repris')
           })
         }
         onEnchainer={(i) =>
@@ -277,13 +304,18 @@ export function SeanceEnCours({ base, etat, onTerminee, onPause }: Props) {
     )
   }
   if (feuille) {
+    const ancien = 'index' in feuille ? exercices.get(prevus[feuille.index]!.exerciceId) : undefined
+    const changer = feuille.type === 'changer'
     return (
       <ChoixExercice
         base={base}
-        titre={feuille.type === 'ajouter' ? 'Ajouter un exercice' : 'Remplacer par'}
+        titre={!ancien ? 'Ajouter un exercice' : changer ? `Changer ${ancien.nom}` : 'Remplacer par'}
         exercices={[...exercices.values()]}
+        aRemplacer={ancien}
+        dansLaSeance={prevus.map((e) => e.exerciceId)}
         onChoix={(e) => executer(() => choisirExercice(e))}
-        onFermer={() => setFeuille(prevus.length ? { type: 'liste' } : null)}
+        onPasser={changer ? principal(() => passer(feuille.index)) : undefined}
+        onFermer={() => setFeuille(prevus.length && !changer ? { type: 'liste' } : null)}
       />
     )
   }
@@ -410,14 +442,15 @@ export function SeanceEnCours({ base, etat, onTerminee, onPause }: Props) {
       />
     )
   } else if (aFaire.length === 0) {
-    const reprendre = () =>
+    const { debut, fin } = page
+    const toutReprendre = () =>
       changerListe(
-        prevus.map((e, i) => (i >= page.debut && i <= page.fin ? { ...e, passe: false } : e)),
+        [...prevus.slice(0, debut), ...reprendre(prevus.slice(debut, fin + 1)), ...prevus.slice(fin + 1)],
         'Exercice repris',
       )
     panneau = (
       <>
-        <button onClick={() => (passes ? executer(reprendre) : setEnPlus(true))}>
+        <button onClick={() => (passes ? executer(toutReprendre) : setEnPlus(true))}>
           {passes ? 'Le faire quand même' : 'Faire une série de plus'}
         </button>
         <button className="principal" onClick={principal(suivant === null ? terminer : () => allerA(suivant))}>
@@ -494,6 +527,17 @@ export function SeanceEnCours({ base, etat, onTerminee, onPause }: Props) {
               faites={membre.faites}
               repere={superset ? lettres[membre.index] : undefined}
               selection={aCorriger?.id}
+              onChanger={
+                reste[membre.index]! > 0 ? () => setFeuille({ type: 'changer', index: membre.index }) : undefined
+              }
+              onReprendre={
+                superset && !passes && membre.prevu.passe
+                  ? () =>
+                      executer(() =>
+                        changerListe(prevus.with(membre.index, reprendre([membre.prevu])[0]!), 'Exercice repris'),
+                      )
+                  : undefined
+              }
               onChoisir={(serie) => {
                 setCorrection(serie.id === correction?.id ? null : serie)
                 setInfo(null)

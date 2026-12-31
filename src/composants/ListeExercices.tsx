@@ -41,7 +41,7 @@ export function ListeExercices(props: Props) {
       <div className="defile pile serree">
         {seance.exercices.map((prevu, i) => {
           const nom = exercices.get(prevu.exerciceId)?.nom ?? prevu.exerciceId
-          const etat = prevu.passe ? 'passé' : reste[i] === 0 ? 'fait' : `reste ${reste[i]}`
+          const etat = prevu.passe ? (prevu.remplacePar ? 'remplacé' : 'passé') : reste[i] === 0 ? 'fait' : `reste ${reste[i]}`
           return (
             <div key={prevu.exerciceId} className={lettres[i]!.length > 1 ? 'en-superset' : undefined}>
               <div className="rangee">

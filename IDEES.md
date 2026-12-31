@@ -21,6 +21,7 @@ Rien ici n'est prévu dans la première version. On y revient quand l'essentiel 
 4. Disques à mettre de chaque côté de la barre pour la charge affichée.
 
 ## Autres idées
+- Remplacer un exercice dans une séance déjà notée (Historique), en gardant ses séries.
 - Suivi de la douleur par exercice.
 - Chronomètre pour les exercices en secondes.
 - Notifications.

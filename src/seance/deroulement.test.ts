@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { exercice, serie } from '../fictif'
 import type { ExerciceDeSeance } from '../modele/types'
 import {
-  ajouter, apresSerie, coteEnAttente, deplacer, exerciceSuivant, indexDeReprise, pageDe, parRang, prochainTour, remplacer, reperes, restantes,
+  aRefaire, ajouter, apresSerie, coteEnAttente, deplacer, exerciceSuivant, indexDeReprise, pageDe, parRang, prochainTour, remplacer, reperes, restantes,
 } from './deroulement'
 
 const J = '2026-01-06'
@@ -121,13 +121,36 @@ describe('Modifier la séance en cours', () => {
 
   it('remplace en gardant la cible ; garde l’ancien si des séries sont notées', () => {
     const [ancien, nouveau] = [exercice({ id: 'a1' }), exercice({ id: 'x' })]
-    const simple = remplacer(SEANCE, 0, ancien, nouveau, false)
+    const simple = remplacer(SEANCE, 0, ancien, nouveau, 0)
     expect(ids(simple)).toEqual(['x', 'a2', 'b', 'c'])
     expect(reperes(simple)[1]).toBe('A2')
 
-    const commence = remplacer(SEANCE, 0, ancien, nouveau, true)
+    // Une série faite sur deux : l'ancien sort du superset, le nouveau ne fait que la série qui reste.
+    const commence = remplacer(SEANCE, 0, ancien, nouveau, 1)
     expect(ids(commence)).toEqual(['a1', 'x', 'a2', 'b', 'c'])
-    expect(commence[0]!.passe).toBe(true)
-    expect(commence[1]).toMatchObject({ series: 2, cibleMin: 5 })
+    expect(reperes(commence)).toEqual(['A', 'B1', 'B2', 'C', 'D'])
+    expect(commence[0]).toMatchObject({ passe: true, remplacePar: 'x' })
+    expect(commence[1]).toMatchObject({ series: 1, cibleMin: 5 })
+  })
+
+  it('second d’un superset remplacé en cours de route : l’ancien passe devant, le superset reste entier', () => {
+    const commence = remplacer(SEANCE, 1, exercice({ id: 'a2' }), exercice({ id: 'x' }), 1)
+    expect(ids(commence)).toEqual(['a2', 'a1', 'x', 'b', 'c'])
+    expect(reperes(commence)).toEqual(['A', 'B1', 'B2', 'C', 'D'])
+  })
+
+  it('à refaire : le remplaçant prend toute la place, sauf si l’ancien a été repris', () => {
+    const [a1, x, y] = ['a1', 'x', 'y'].map((id) => exercice({ id }))
+    const commence = remplacer(SEANCE, 0, a1!, x!, 1)
+    expect(aRefaire(commence).map((e) => [e.exerciceId, e.series])).toEqual([['x', 2], ['a2', 2], ['b', 2], ['c', 2]])
+    expect(reperes(aRefaire(commence))).toEqual(['A1', 'A2', 'B', 'C'])
+    // Remplacé deux fois de suite : le nombre du départ suit.
+    expect(aRefaire(remplacer([prevu('a1', 4)], 0, a1!, x!, 1))).toMatchObject([{ exerciceId: 'x', series: 4 }])
+    const deuxFois = remplacer(remplacer([prevu('a1', 4)], 0, a1!, x!, 1), 1, x!, y!, 1)
+    expect(deuxFois.map((e) => [e.exerciceId, e.series])).toEqual([['a1', 4], ['x', 3], ['y', 2]])
+    expect(aRefaire(deuxFois)).toMatchObject([{ exerciceId: 'y', series: 4 }])
+
+    const repris = commence.map((e) => ({ ...e, passe: false, remplacePar: undefined }))
+    expect(ids(aRefaire(repris))).toEqual(ids(repris))
   })
 })

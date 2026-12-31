@@ -61,7 +61,7 @@ export function EditeurModele(props: Props) {
       setInfo({ texte: 'Déjà dans la séance.' })
     } else if (typeof choix === 'number') {
       const ancien = exercices.get(prevus[choix]!.exerciceId)
-      modifier({ exercices: remplacer(prevus, choix, ancien ?? exercice, exercice, false) })
+      modifier({ exercices: remplacer(prevus, choix, ancien ?? exercice, exercice, 0) })
       setInfo({ texte: `Remplacé : ${ancien?.nom ?? 'exercice'}`, annuler: prevus })
     } else {
       modifier({ exercices: ajouter(prevus, Math.max(0, prevus.length - 1), exercice) })
@@ -75,6 +75,8 @@ export function EditeurModele(props: Props) {
         titre={choix === 'ajout' ? 'Ajouter un exercice' : 'Remplacer par'}
         exercices={liste}
         onChoix={choisir}
+        aRemplacer={choix === 'ajout' ? undefined : exercices.get(prevus[choix]!.exerciceId)}
+        dansLaSeance={prevus.map((e) => e.exerciceId)}
         onFermer={() => setChoix(null)}
       />
     )

@@ -146,7 +146,7 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
   étape par ligne). Validée en un appui, elle est mémorisée dans la séance (`echauffementFait`) et ne revient pas.
 - On ne note plus de série d'échauffement. Le champ `echauffement` reste pour les anciennes données : exclu des calculs,
   présent dans le CSV, et une ancienne série peut redevenir normale depuis sa correction.
-- Entre les compteurs et « Valider », aucun bouton. « Noter chaque côté » et « Superset avec le suivant » sont dans la liste
+- Entre les compteurs et « Valider », aucun bouton. « Changer » est en haut, à côté du nom. « Noter chaque côté » et « Superset avec le suivant » sont dans la liste
   des exercices.
 - Écran d'exercice : le nom, la cible sur une ligne, la dernière fois s'il y en a une, les séries (faites, puis à venir),
   les compteurs et le bouton. Ne rien écrire quand il n'y a rien à dire (jamais « première fois avec cet exercice »).
@@ -199,7 +199,14 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 - Séance vide, ou « refaire la dernière » si elle diffère du programme : « Modifier » ne vaut que pour cette fois, et l'éditeur
   le dit.
 - Le même éditeur reste dans Réglages > « Mes séances ». « Remplacer » garde la place et la cible, pas la charge ni la consigne.
-- Pendant la séance, « Liste » puis « ⋯ » : ordre, remplacer, passer, superset, nombre de séries. Cela ne vaut que pour le jour.
+- Une séance est un plan : on ne crée pas de copie pour un exercice changé. Pendant la séance, « Changer », à côté du nom de
+  l'exercice, ouvre une seule page : les exercices proches (`src/seance/proches.ts`), puis tous les autres, et « Passer cet
+  exercice » en bas. Deux appuis dans les deux cas. Le bouton disparaît quand l'exercice est fini.
+- Exercices proches : même mouvement, puis même muscle, huit au plus, jamais ceux de la séance. Un muscle trop large
+  (« jambes ») est précisé grâce à la bibliothèque, sans modifier l'exercice.
+- Remplacé après une première série : l'ancien garde ses séries, seul sur la page d'avant (`remplacePar`), et le nouveau ne
+  prend que les séries qui restent. Pour les prochaines fois (`aRefaire`), seul le nouveau compte, avec le nombre d'origine.
+- « Liste » puis « ⋯ » : ordre, remplacer, passer, superset, nombre de séries. Tout cela ne vaut que pour le jour.
 - Page de fin : si la liste diffère du programme, « Séance modifiée » propose « Garder pour la suite » (`src/seance/garder.ts`),
   avec « Annuler ». Un exercice passé reste dans le programme.
 
@@ -249,7 +256,7 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 |---|---|
 | `src/modele/` | description des données, types de charge, muscles, bibliothèque d'exercices, contrôle d'une série |
 | `src/base/` | base locale `cran-base`, séances, programme (exercices et modèles), pesées, sauvegarde JSON, export CSV, rappel |
-| `src/seance/` | séances du jour, Dash, ordre des exercices, changements à garder, série proposée, dernière performance, recherche d'exercices |
+| `src/seance/` | séances du jour, Dash, ordre des exercices, exercices proches, changements à garder, série proposée, dernière performance, recherche d'exercices |
 | `src/ecrans/`, `src/composants/` | ce qui s'affiche |
 | `exemples/` | programme fictif, qui sert aussi de modèle de fichier à importer |
 | `src/calculs/` | 1RM estimé, poids du corps, heures et durées, points et axes des courbes, évolution, records, objectif, vue d'ensemble, historique par mois, bilan de fin de séance, textes affichés |

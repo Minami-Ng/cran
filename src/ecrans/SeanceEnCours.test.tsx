@@ -371,6 +371,72 @@ describe('Modifier la séance en cours', () => {
   })
 })
 
+describe('« Changer » sur l’exercice', () => {
+  const listeDuJour = async () => (await base.seances.toArray()).find((s) => s.id !== J)!.exercices
+
+  it('passer en 2 appuis mène à l’exercice suivant ; annuler ramène à celui d’avant', async () => {
+    await separer()
+    await demarrer()
+    await userEvent.click(await bouton('Changer Squat'))
+    await userEvent.click(await bouton('Passer cet exercice'))
+    await screen.findByRole('heading', { name: 'Saut' })
+    await screen.findByText('Passé : Squat')
+    await waitFor(async () => expect(await listeDuJour()).toMatchObject([{ passe: true }, { exerciceId: 'saut' }]))
+
+    await userEvent.click(await bouton('Annuler'))
+    await screen.findByRole('heading', { name: 'Squat' })
+    await bouton('Valider la série 1')
+    expect((await listeDuJour())[0]!.passe).toBeUndefined()
+  })
+
+  it('dans un superset, passer un exercice laisse l’autre à l’écran, et il se reprend en 1 appui', async () => {
+    await demarrer()
+    await userEvent.click(await bouton('Changer Saut'))
+    await userEvent.click(await bouton('Passer cet exercice'))
+    await screen.findByText("Exercice passé aujourd'hui.")
+    await screen.findByRole('heading', { name: 'A1 Squat' })
+    await userEvent.click(await bouton('Reprendre Saut'))
+    await bouton('Changer Saut')
+    expect((await listeDuJour())[1]!.passe).toBe(false)
+  })
+
+  it('remplacer propose d’abord les exercices proches, et ne garde que les séries qui restent', async () => {
+    await base.exercices.update('exo', { groupe: 'quadriceps' })
+    await base.exercices.add(exercice({ id: 'hack', nom: 'Hack squat', groupe: 'quadriceps', typeCharge: 'machine' }))
+    await separer()
+    await demarrer()
+    await userEvent.click(await bouton('Valider la série 1'))
+    await bouton('Valider la série 2')
+    await userEvent.click(await bouton('Changer Squat'))
+    const proches = (await screen.findByRole('heading', { name: 'Exercices proches' })).parentElement!
+    expect(proches.querySelector('button')!.textContent).toBe('Hack squat')
+
+    await userEvent.click(await bouton('Hack squat'))
+    await screen.findByRole('heading', { name: 'Hack squat' })
+    await screen.findByText('Remplacé : Squat')
+    await waitFor(async () =>
+      expect(await listeDuJour()).toMatchObject([
+        { exerciceId: 'exo', passe: true, remplacePar: 'hack' },
+        { exerciceId: 'hack', series: 1 },
+        { exerciceId: 'saut' },
+      ]),
+    )
+    expect(await duJour()).toHaveLength(1) // la série de squat est toujours là
+  })
+
+  it('fermer sans choisir revient à l’exercice, et le bouton disparaît quand tout est fait', async () => {
+    await separer()
+    await demarrer()
+    await userEvent.click(await bouton('Changer Squat'))
+    await userEvent.click(await bouton('Fermer'))
+    await userEvent.click(await bouton('Valider la série 1'))
+    rebondPasse()
+    await userEvent.click(await bouton('Valider la série 2'))
+    await bouton(/^Exercice suivant Saut/)
+    expect(screen.queryByRole('button', { name: 'Changer Squat' })).toBeNull()
+  })
+})
+
 describe('Accueil', () => {
   beforeEach(async () => {
     vi.useFakeTimers({ toFake: ['Date'] })

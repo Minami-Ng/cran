@@ -1,4 +1,5 @@
 import type { ExerciceDeSeance, ExercicePrevu } from '../modele/types'
+import { aRefaire } from './deroulement'
 
 const memes = (a: ExercicePrevu[], b: ExercicePrevu[]): boolean =>
   a.length === b.length &&
@@ -17,7 +18,7 @@ const memes = (a: ExercicePrevu[], b: ExercicePrevu[]): boolean =>
  */
 export function aGarder(modele: ExercicePrevu[], seance: ExerciceDeSeance[]): ExercicePrevu[] | null {
   const connus = new Map(modele.map((e) => [e.exerciceId, e]))
-  const liste = seance.map(({ passe: _passe, serieAjoutee, ...prevu }) => ({
+  const liste = aRefaire(seance).map(({ passe: _passe, serieAjoutee, ...prevu }) => ({
     ...prevu,
     // Le modèle garde ses consignes, même modifiées depuis le début de la séance.
     ...connus.get(prevu.exerciceId),

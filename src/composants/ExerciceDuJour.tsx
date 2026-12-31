@@ -17,6 +17,10 @@ interface Props {
   /** Série en cours de correction. */
   selection?: string
   onChoisir: (serie: Serie) => void
+  /** Remplacer ou passer l'exercice. Absent quand il n'y a plus rien à y faire. */
+  onChanger?: () => void
+  /** Dans un superset : reprendre un exercice passé. */
+  onReprendre?: () => void
   /** Compteurs de charge et de reps, dans la carte d'un superset. */
   children?: ReactNode
 }
@@ -35,9 +39,22 @@ export function ExerciceDuJour(props: Props) {
       )}
     </>
   )
+  const action = props.onChanger ? (
+    <button aria-label={`Changer ${exercice.nom}`} onClick={props.onChanger}>
+      Changer
+    </button>
+  ) : (
+    props.onReprendre && (
+      <button aria-label={`Reprendre ${exercice.nom}`} onClick={props.onReprendre}>
+        Reprendre
+      </button>
+    )
+  )
   const suite = (
     <>
-      {prevu.passe && <p className="discret">Exercice passé aujourd'hui.</p>}
+      {prevu.passe && (
+        <p className="discret">Exercice {prevu.remplacePar ? 'remplacé' : 'passé'} aujourd'hui.</p>
+      )}
       {props.children}
       <GrilleSeries
         exercice={exercice}
@@ -57,6 +74,7 @@ export function ExerciceDuJour(props: Props) {
         <h2>
           <span className="repere">{repere}</span> {exercice.nom}
         </h2>
+        {action}
         {consignes.length > 0 ? (
           <details>
             <summary className="resume">{resume}</summary>
@@ -72,7 +90,10 @@ export function ExerciceDuJour(props: Props) {
 
   return (
     <section>
-      <h1>{exercice.nom}</h1>
+      <div className="rangee">
+        <h1>{exercice.nom}</h1>
+        {action}
+      </div>
       <div className="entete">{resume}</div>
       {suite}
       {consignes.length > 0 && (

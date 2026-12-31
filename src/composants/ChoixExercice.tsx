@@ -3,6 +3,7 @@ import type { BaseCran } from '../base/base'
 import { horsDeMaListe } from '../modele/bibliotheque'
 import { NOMS_FAMILLES, avecMajuscule, familleDe, type Famille } from '../modele/groupes'
 import type { Exercice } from '../modele/types'
+import { exercicesProches } from '../seance/proches'
 import { chercher } from '../seance/recherche'
 import { Filtres } from './Filtres'
 import { FormulaireExercice } from './FormulaireExercice'
@@ -19,26 +20,42 @@ interface Props {
   onCree?: (exercice: Exercice) => void
   /** Montre un exercice de la bibliothèque sans l'ajouter. Par défaut, il est ajouté et choisi. */
   onApercu?: (exercice: Exercice) => void
+  /** Exercice à remplacer : ceux qui lui ressemblent sont proposés en premier. */
+  aRemplacer?: Exercice
+  /** Exercices déjà dans la séance : jamais proposés, mais toujours trouvés par la recherche. */
+  dansLaSeance?: string[]
+  /** Pendant une séance : passer l'exercice au lieu de le remplacer. */
+  onPasser?: () => void
   onFermer: () => void
 }
 
 const FILTRES = NOMS_FAMILLES.map((f) => ({ valeur: f, nom: avecMajuscule(f) }))
 
 /** Chercher un exercice parmi les siens et la bibliothèque, ou le créer s'il n'existe pas encore. */
-export function ChoixExercice({ base, titre, exercices, onChoix, onCree = onChoix, onApercu, onFermer }: Props) {
+export function ChoixExercice(props: Props) {
+  const { base, titre, exercices, onChoix, onCree = onChoix, onApercu, aRemplacer, onPasser, onFermer } = props
   const [recherche, setRecherche] = useState('')
   const [famille, setFamille] = useState<Famille | null>(null)
   const [creation, setCreation] = useState(false)
   const nouveaux = new Set(horsDeMaListe(exercices))
   const trouves = chercher([...exercices, ...nouveaux], recherche, famille)
   // Rangés par muscle quand on parcourt ; une recherche ou un filtre donne une seule liste, plus directe.
+  const proches = aRemplacer
+    ? exercicesProches(aRemplacer, exercices, [...nouveaux], props.dansLaSeance ?? [])
+    : []
+  // En remplaçant, la famille de l'exercice passe devant les autres.
+  const dabord = aRemplacer ? familleDe(aRemplacer.groupe) : null
+  const familles = [...NOMS_FAMILLES].sort((a, b) => Number(b === dabord) - Number(a === dabord))
   const sections =
     recherche.trim() || famille
       ? [{ titre: null, liste: trouves }]
-      : [...NOMS_FAMILLES, null].map((f) => ({
-          titre: f ? avecMajuscule(f) : 'Autres',
-          liste: trouves.filter((e) => familleDe(e.groupe) === f),
-        }))
+      : [
+          { titre: 'Exercices proches', liste: proches },
+          ...[...familles, null].map((f) => ({
+            titre: f ? avecMajuscule(f) : 'Autres',
+            liste: trouves.filter((e) => familleDe(e.groupe) === f && !proches.includes(e) && e !== aRemplacer),
+          })),
+        ]
 
   async function choisir(exercice: Exercice) {
     if (!nouveaux.has(exercice)) onChoix(exercice)
@@ -98,13 +115,14 @@ export function ChoixExercice({ base, titre, exercices, onChoix, onCree = onChoi
         )}
         {trouves.length === 0 && <p className="discret">Aucun exercice trouvé.</p>}
       </div>
-      <div className="bas pile">
+      <div className="bas puces">
         <button
           className={recherche.trim() && trouves.length === 0 ? 'principal' : undefined}
           onClick={() => setCreation(true)}
         >
           {recherche.trim() && trouves.length === 0 ? `Créer « ${recherche.trim()} »` : 'Créer un exercice'}
         </button>
+        {onPasser && !recherche.trim() && <button onClick={onPasser}>Passer cet exercice</button>}
       </div>
     </section>
   )
