@@ -1,5 +1,6 @@
 import { simplifier } from '../calculs/texte'
-import type { Exercice, ModeleSeance } from '../modele/types'
+import type { Exercice, ModeleSeance, Objectif } from '../modele/types'
+import { chargeObligatoire } from '../modele/validation'
 import type { BaseCran } from './base'
 
 export interface Usage {
@@ -42,6 +43,10 @@ export async function enregistrerExercice(base: BaseCran, exercice: Exercice): P
     if (homonyme) throw new Error(`« ${homonyme.nom} » existe déjà.`)
 
     const avant = await base.exercices.get(propre.id)
+    if (avant && (avant.typeCharge !== propre.typeCharge || avant.mesure !== propre.mesure)) {
+      // Un objectif de charge n'a plus de sens si l'exercice se compte autrement.
+      delete propre.objectif
+    }
     if (avant) {
       const usage = await usageExercice(base, propre.id)
       if (usage.avecSeries && (avant.typeCharge !== propre.typeCharge || avant.mesure !== propre.mesure)) {
@@ -63,6 +68,12 @@ export async function supprimerExercice(base: BaseCran, id: string): Promise<voi
     }
     await base.exercices.delete(id)
   })
+}
+
+/** Fixe, change ou retire (sans valeur) l'objectif d'un exercice. */
+export async function fixerObjectif(base: BaseCran, exercice: Exercice, objectif?: Objectif): Promise<void> {
+  if (objectif && chargeObligatoire(exercice) && !objectif.charge) throw new Error("Indique d'abord la charge.")
+  await base.exercices.update(exercice.id, { objectif })
 }
 
 const NOM_NOUVEAU = 'Nouvelle séance'

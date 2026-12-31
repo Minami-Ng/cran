@@ -33,6 +33,15 @@ export interface Exercice {
   parCote: boolean
   /** Variation de charge des boutons - et +. */
   pas: number
+  /** Facultatif : la série à réussir un jour. */
+  objectif?: Objectif
+}
+
+/** Une série visée, par exemple 100 kg x 5. Même convention de charge que l'exercice. */
+export interface Objectif {
+  charge?: number
+  /** Reps ou secondes selon l'exercice. */
+  quantite: number
 }
 
 /** Un exercice tel qu'il est prévu dans une séance. L'ordre est celui de la liste. */

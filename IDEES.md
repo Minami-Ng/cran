@@ -27,6 +27,8 @@ Rien ici n'est prévu dans la première version. On y revient quand l'essentiel 
 - Synchronisation entre appareils.
 - Lien avec Apple Santé.
 - Vidéos d'exercices.
+- Séries par famille de muscles sur 4 semaines, pour voir si le haut et le bas du corps sont équilibrés.
+- Garder une séance libre comme nouvelle séance du programme.
 - Bilan de forme du matin et charge d'entraînement hebdomadaire.
 - Dupliquer une séance pour en faire une variante.
 - Ouvrir la progression d'un exercice depuis la séance en cours.

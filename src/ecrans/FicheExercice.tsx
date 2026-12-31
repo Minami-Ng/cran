@@ -1,24 +1,60 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
+import type { BaseCran } from '../base/base'
 import { REPS_MAX } from '../calculs/estimation'
-import { formaterDate, resumerSeries } from '../calculs/format'
-import { nomIndicateur, tableauRecords, texteEcart, texteLest, textePourcent, texteReference, texteValeur } from '../calculs/libelles'
-import { meilleurPoint, plusBasEstMieux } from '../calculs/progression'
+import { formaterDate, formaterNombre, resumerSeries } from '../calculs/format'
+import {
+  nomIndicateur,
+  tableauRecords,
+  texteCible,
+  texteEcart,
+  texteLest,
+  textePourcent,
+  texteReference,
+  texteValeur,
+} from '../calculs/libelles'
+import { chargeComparable, meilleurPoint, plusBasEstMieux } from '../calculs/progression'
 import type { Suivi } from '../calculs/suivi'
 import { Courbe } from '../composants/Courbe'
-import type { DateJour, Exercice, Reference } from '../modele/types'
+import { CarteObjectif, ChoixObjectif } from '../composants/Objectif'
+import type { DateJour, Exercice, ExercicePrevu, Reference, Serie } from '../modele/types'
 import { TYPES_CHARGE } from '../modele/typesCharge'
+import { ajouter } from '../seance/deroulement'
+import { avecChargeParDefaut, type Saisie } from '../seance/preremplissage'
 
 interface Props {
+  base: BaseCran
   exercice: Exercice
   /** Absent si l'exercice n'a encore jamais été fait dans une séance terminée. */
   suivi: Suivi | undefined
+  /** Ce que le programme prévoit pour cet exercice, s'il en fait partie. */
+  prevu: ExercicePrevu | undefined
   references: Reference[]
   aujourdhui: DateJour
   onFermer: () => void
 }
 
 /** Tout ce qu'il faut pour voir si l'on progresse sur un exercice. */
-export function FicheExercice({ exercice, suivi, references, aujourdhui, onFermer }: Props) {
+export function FicheExercice({ base, exercice, suivi, prevu, references, aujourdhui, onFermer }: Props) {
+  const [visee, setVisee] = useState(false)
+  if (visee) {
+    return (
+      <ChoixObjectif
+        base={base}
+        exercice={exercice}
+        initiale={exercice.objectif ?? niveauActuel(exercice, suivi, prevu)}
+        onFermer={() => setVisee(false)}
+      />
+    )
+  }
+  const objectif = (
+    <CarteObjectif
+      exercice={exercice}
+      seances={suivi?.seances ?? []}
+      series={suivi?.series ?? []}
+      aujourdhui={aujourdhui}
+      onModifier={() => setVisee(true)}
+    />
+  )
   return (
     <section className="feuille" role="dialog" aria-label={exercice.nom}>
       <header>
@@ -27,9 +63,25 @@ export function FicheExercice({ exercice, suivi, references, aujourdhui, onFerme
       </header>
       <div className="defile pile">
         {suivi ? (
-          <Chiffres suivi={suivi} aujourdhui={aujourdhui} />
+          <Chiffres suivi={suivi} aujourdhui={aujourdhui} objectif={objectif} />
         ) : (
-          <p className="discret">Pas encore de séance terminée avec cet exercice.</p>
+          <>
+            {prevu && (
+              <div className="carte">
+                <h3 className="discret">Point de départ</h3>
+                <p className="chiffre">
+                  {prevu.chargeDepart
+                    ? `${formaterNombre(prevu.chargeDepart)} ${TYPES_CHARGE[exercice.typeCharge].unite}`
+                    : texteCible(exercice, prevu)}
+                </p>
+                {prevu.chargeDepart && <p className="discret">{texteCible(exercice, prevu)}</p>}
+              </div>
+            )}
+            {objectif}
+            <p className="discret">
+              Ta courbe et tes records s'afficheront ici après une première séance avec cet exercice.
+            </p>
+          </>
         )}
         {references.length > 0 && (
           <section className="pile serree">
@@ -48,7 +100,22 @@ export function FicheExercice({ exercice, suivi, references, aujourdhui, onFerme
   )
 }
 
-function Chiffres({ suivi, aujourdhui }: { suivi: Suivi; aujourdhui: DateJour }) {
+/** Point de départ des compteurs quand on fixe un objectif : la meilleure série de la dernière fois, sinon le programme. */
+function niveauActuel(exercice: Exercice, suivi: Suivi | undefined, prevu: ExercicePrevu | undefined): Saisie {
+  if (suivi) {
+    const signe = plusBasEstMieux(exercice, 'meilleure-charge') ? -1 : 1
+    const niveau = (s: Serie) => signe * (chargeComparable(exercice, s) ?? 0)
+    const quantite = (s: Serie) => s.reps ?? s.secondes ?? 0
+    const meilleure = suivi.derniere.series.reduce((a, b) =>
+      niveau(b) > niveau(a) || (niveau(b) === niveau(a) && quantite(b) > quantite(a)) ? b : a,
+    )
+    return avecChargeParDefaut(exercice, { charge: meilleure.charge, quantite: quantite(meilleure) })
+  }
+  const { chargeDepart, cibleMin } = prevu ?? ajouter([], 0, exercice)[0]!
+  return avecChargeParDefaut(exercice, { charge: chargeDepart, quantite: cibleMin })
+}
+
+function Chiffres({ suivi, aujourdhui, objectif }: { suivi: Suivi; aujourdhui: DateJour; objectif: ReactNode }) {
   const { exercice, seances, series, derniere, courbes } = suivi
   const type = TYPES_CHARGE[exercice.typeCharge]
   const [indicateur, setIndicateur] = useState(suivi.indicateur)
@@ -60,6 +127,14 @@ function Chiffres({ suivi, aujourdhui }: { suivi: Suivi; aujourdhui: DateJour })
     series.filter((s) => (s.reps ?? 0) > REPS_MAX && !avecPoint.has(s.seanceId)).map((s) => s.seanceId),
   ).size
   const date = (d: DateJour) => formaterDate(d, aujourdhui)
+  const parSeance = Map.groupBy(
+    series.toSorted((a, b) => a.ordre - b.ordre),
+    (s) => s.seanceId,
+  )
+  const passees = seances.toReversed().flatMap((seance) => {
+    const siennes = parSeance.get(seance.id)
+    return siennes ? [{ seance, siennes }] : []
+  })
 
   return (
     <>
@@ -120,6 +195,8 @@ function Chiffres({ suivi, aujourdhui }: { suivi: Suivi; aujourdhui: DateJour })
         </p>
       )}
 
+      {objectif}
+
       {records.length > 0 && (
         <table className="records">
           <caption>Records</caption>
@@ -157,17 +234,23 @@ function Chiffres({ suivi, aujourdhui }: { suivi: Suivi; aujourdhui: DateJour })
         </details>
       )}
 
-      {points.length > 1 && (
+      {passees.length > 1 && (
         <details>
-          <summary>Toutes les valeurs de la courbe</summary>
+          <summary>Toutes les séances ({passees.length})</summary>
           <table className="records">
             <tbody>
-              {points.toReversed().map((p) => (
-                <tr key={p.seanceId}>
-                  <th scope="row">{date(p.date)}</th>
-                  <td>{texteValeur(exercice, indicateur, p)}</td>
-                </tr>
-              ))}
+              {passees.map(({ seance, siennes }) => {
+                const point = points.find((p) => p.seanceId === seance.id)
+                return (
+                  <tr key={seance.id}>
+                    <th scope="row">{date(seance.date)}</th>
+                    <td>{resumerSeries(exercice, siennes)}</td>
+                    <td className="discret">
+                      {point && texteValeur(exercice, indicateur, { ...point, lest: undefined })}
+                    </td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         </details>

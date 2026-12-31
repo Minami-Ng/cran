@@ -3,7 +3,14 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { exercice, seance, serie } from '../fictif'
 import type { ModeleSeance } from '../modele/types'
 import { BaseCran } from './base'
-import { creerModele, enregistrerExercice, enregistrerModele, nettoyerModele, supprimerExercice } from './programme'
+import {
+  creerModele,
+  enregistrerExercice,
+  enregistrerModele,
+  fixerObjectif,
+  nettoyerModele,
+  supprimerExercice,
+} from './programme'
 import { ajouterContenu, exporter, lireFichier } from './sauvegarde'
 import { demarrerSeance, terminerSeance } from './seances'
 
@@ -50,6 +57,20 @@ describe('Exercices', () => {
     await base.seances.add(seance(J))
     await base.series.add(serie(J, { charge: 20, reps: 5, cote: 'gauche' }))
     await expect(enregistrerExercice(base, exercice({ nom: 'Développé' }))).rejects.toThrow('côté')
+  })
+
+  it('un objectif se fixe et se retire ; il tombe si l’exercice se compte autrement', async () => {
+    const exo = exercice({ nom: 'Développé' })
+    const objectif = async () => (await base.exercices.get('exo'))!.objectif
+    await expect(fixerObjectif(base, exo, { quantite: 5 })).rejects.toThrow('charge')
+    await fixerObjectif(base, exo, { charge: 60, quantite: 5 })
+    await enregistrerExercice(base, { ...(await base.exercices.get('exo'))!, nom: 'Développé couché' })
+    expect(await objectif()).toEqual({ charge: 60, quantite: 5 })
+    await enregistrerExercice(base, { ...(await base.exercices.get('exo'))!, typeCharge: 'sans-charge' })
+    expect(await objectif()).toBeUndefined()
+    await fixerObjectif(base, { ...exo, typeCharge: 'sans-charge' }, { quantite: 20 })
+    await fixerObjectif(base, exo)
+    expect(await base.exercices.get('exo')).not.toHaveProperty('objectif')
   })
 
   it('ne supprime qu’un exercice jamais utilisé', async () => {

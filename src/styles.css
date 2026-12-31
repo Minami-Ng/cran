@@ -152,6 +152,18 @@ h3 {
   color: var(--action);
 }
 
+/* Le crayon a la même hauteur que la séance qu'il modifie. */
+.rangee.choix-seance {
+  align-items: stretch;
+}
+
+.rangee.choix-seance > button:not(.etendu) {
+  display: grid;
+  width: 56px;
+  place-items: center;
+  color: var(--discret);
+}
+
 .pile {
   display: flex;
   flex-direction: column;
@@ -391,6 +403,14 @@ details[open] > summary.resume .cible::before {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.puces .compteur {
+  flex: 1 0 100%;
+}
+
+.puces.options {
+  padding: 8px 0;
 }
 
 .puces button {
@@ -788,6 +808,7 @@ summary {
 .evolution {
   flex: none;
   display: flex;
+  min-width: 78px; /* aligne les mini-courbes d'une ligne à l'autre */
   flex-direction: column;
   align-items: flex-end;
 }
@@ -799,6 +820,74 @@ summary {
 
 .sous-titre {
   margin-top: 14px;
+}
+
+h3.sous-titre {
+  margin-top: 6px;
+}
+
+.mini-courbe {
+  flex: none;
+  overflow: visible;
+}
+
+.mini-courbe polyline {
+  fill: none;
+  stroke: var(--courbe);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mini-courbe circle {
+  fill: var(--texte);
+}
+
+.objectif {
+  display: block;
+  margin-top: 4px;
+}
+
+.jauge {
+  display: block;
+  height: 6px;
+  margin-top: 4px;
+  border-radius: 3px;
+  background: var(--bord);
+}
+
+.jauge span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--courbe);
+}
+
+/* Avant la première séance : une courbe à venir, en pointillés. */
+.courbe-a-venir {
+  margin: 0;
+}
+
+.courbe-a-venir svg {
+  display: block;
+  width: 100%;
+}
+
+.courbe-a-venir .place {
+  fill: var(--carte);
+  stroke: var(--courbe);
+  stroke-width: 2;
+}
+
+.courbe-a-venir figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 8px;
+}
+
+.courbe-a-venir strong {
+  font-size: 1.15rem;
 }
 
 .tuiles {

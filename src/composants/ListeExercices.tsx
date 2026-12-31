@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Exercice, Seance } from '../modele/types'
 import { reperes } from '../seance/deroulement'
+import { Compteur } from './Compteur'
 import { Icone } from './Icone'
 
 interface Props {
@@ -14,6 +15,8 @@ interface Props {
   onDeplacer: (index: number, sens: -1 | 1) => void
   onPasser: (index: number) => void
   onRemplacer: (index: number) => void
+  /** Change le nombre de séries prévues. */
+  onSeries: (index: number, series: number) => void
   /** Crée ou défait un superset avec l'exercice suivant. */
   onEnchainer: (index: number) => void
   /** Vrai si l'exercice se note un côté après l'autre. */
@@ -63,7 +66,19 @@ export function ListeExercices(props: Props) {
                 </button>
               </div>
               {ouvert === prevu.exerciceId && (
-                <div className="puces">
+                <div className="puces options">
+                  {!prevu.passe && (
+                    <Compteur
+                      nom={`Séries, ${nom}`}
+                      valeur={prevu.series}
+                      unite={prevu.series > 1 ? 'séries' : 'série'}
+                      pas={1}
+                      // Ce qui est déjà noté reste noté.
+                      min={Math.max(1, prevu.series - reste[i]!)}
+                      entier
+                      onChange={(series) => props.onSeries(i, series)}
+                    />
+                  )}
                   <button onClick={() => props.onDeplacer(i, -1)}>Monter</button>
                   <button onClick={() => props.onDeplacer(i, 1)}>Descendre</button>
                   <button onClick={() => props.onRemplacer(i)}>Remplacer</button>

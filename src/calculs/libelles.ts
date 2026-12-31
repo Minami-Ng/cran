@@ -1,4 +1,4 @@
-import type { DateJour, Exercice, Reference, Seance, Serie } from '../modele/types'
+import type { DateJour, Exercice, ExercicePrevu, Reference, Seance, Serie } from '../modele/types'
 import { formaterCharge, formaterEstimation } from './format'
 import type { Evolution, Indicateur, Point } from './progression'
 import { meilleureSerie, recordsParReps } from './records'
@@ -60,6 +60,16 @@ export function texteReference(exercice: Exercice, { series, charge, reps }: Ref
   const poids = charge ? texteChargeSeule(exercice, charge) : null
   if (series) return `${series} x ${reps}${poids ? ` à ${poids}` : ' reps'}`
   return poids ? `${poids} x ${reps}` : `${reps} reps`
+}
+
+/** Exemple : « 3 x 3 à 5 reps par côté · RIR 2 ». */
+export function texteCible(
+  exercice: Exercice,
+  { series, cibleMin, cibleMax, effort }: Pick<ExercicePrevu, 'series' | 'cibleMin' | 'cibleMax' | 'effort'>,
+): string {
+  const quantite = cibleMin === cibleMax ? `${cibleMin}` : `${cibleMin} à ${cibleMax}`
+  const cible = `${series} x ${quantite} ${exercice.mesure === 'reps' ? 'reps' : 's'}${exercice.parCote ? ' par côté' : ''}`
+  return effort ? `${cible} · ${effort}` : cible
 }
 
 function texteQuantite(exercice: Exercice, valeur: number): string {

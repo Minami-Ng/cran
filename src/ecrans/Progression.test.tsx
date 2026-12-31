@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { App } from '../App'
@@ -48,16 +48,82 @@ it('montre l’évolution dans la liste, puis la courbe et les records de l’ex
   await screen.findByRole('heading', { name: 'Progression' })
 })
 
-it('sans aucune séance : une phrase simple, et les anciens records restent consultables', async () => {
+it('sans aucune séance : ce que la page montrera, et les anciens records restent consultables', async () => {
   await base.exercices.add(exercice({ nom: 'Squat' }))
   await base.references.add({ id: 'r', exerciceId: 'exo', source: 'Ancien carnet', charge: 50, reps: 8 })
   render(<App base={base} />)
   await cliquer('Progression')
-  await screen.findByText(/Termine une première séance/)
+  await screen.findByText('Ta courbe se dessinera ici')
   await cliquer(/^Squat ?50 kg x 8$/)
   await screen.findByText(/^50 kg x 8$/)
   expect(screen.getByText('Ancien carnet')).toBeDefined()
   expect(screen.queryByRole('slider')).toBeNull()
+})
+
+const programme = () =>
+  base.modeles.add({
+    id: 'm',
+    nom: 'Haut du corps',
+    exercices: [
+      { exerciceId: 'exo', series: 3, cibleMin: 5, cibleMax: 8, chargeDepart: 40 },
+      { exerciceId: 'curl', series: 3, cibleMin: 8, cibleMax: 8 },
+    ],
+  })
+
+it('avant la première séance : les points de départ du programme, un objectif, puis le chemin vers la séance', async () => {
+  await base.exercices.bulkAdd([exercice({ nom: 'Squat' }), exercice({ id: 'curl', nom: 'Curl' })])
+  await programme()
+  render(<App base={base} />)
+  await cliquer('Progression')
+  await screen.findByRole('heading', { name: 'Haut du corps' })
+  await cliquer(/^Squat.*Départ 40 kg · 3 x 5 à 8 reps/)
+  await cliquer('Fixer un objectif')
+  // Les compteurs partent du programme : 40 kg x 5.
+  await cliquer('Plus : Charge')
+  await cliquer("Enregistrer l'objectif")
+  await screen.findByText(/^42,5 kg x 5$/)
+  await screen.findByText('Pas encore fait.')
+  expect(await base.exercices.get('exo')).toMatchObject({ objectif: { charge: 42.5, quantite: 5 } })
+
+  await cliquer('Fermer')
+  await screen.findByText(/Objectif 42,5 kg x 5/)
+  await cliquer('Choisir ma séance')
+  await screen.findByRole('button', { name: 'Commencer Haut du corps' })
+})
+
+it('bilan sur 3 mois, filtres, et exercices pas encore faits', async () => {
+  const [avant, apres] = [ilYA(40), ilYA(5)]
+  await base.exercices.bulkAdd([
+    exercice({ nom: 'Squat', objectif: { charge: 60, quantite: 5 } }),
+    exercice({ id: 'curl', nom: 'Curl', groupe: 'biceps' }),
+    exercice({ id: 'dips', nom: 'Dips', groupe: 'triceps', typeCharge: 'poids-du-corps' }),
+  ])
+  await programme()
+  await base.seances.bulkAdd([seance(avant), seance(apres)])
+  await base.series.bulkAdd([
+    serie(avant, { charge: 50, reps: 5 }),
+    serie(apres, { charge: 60, reps: 5 }),
+    serie(apres, { exerciceId: 'dips', reps: 8 }),
+  ])
+  render(<App base={base} />)
+  await cliquer('Progression')
+  const bilan = (await screen.findByRole('heading', { name: 'Ces 3 derniers mois' })).parentElement!
+  expect(bilan.textContent).toMatch(/2séances1en progrès1record battu$/)
+  await screen.findByRole('button', { name: /^Squat.*Objectif atteint : 60 kg x 5/ })
+  await screen.findByText('Pas encore faits (1)')
+
+  await cliquer('Objectifs')
+  expect(screen.queryByRole('button', { name: /^Dips/ })).toBeNull()
+  expect(screen.queryByText(/Pas encore faits/)).toBeNull()
+  await cliquer('Tous')
+  await cliquer(/^Squat/)
+  await screen.findByText(/^Atteint le /)
+  await cliquer('Viser plus haut')
+  await cliquer("Retirer l'objectif")
+  await cliquer('Fixer un objectif')
+  // Sans objectif, les compteurs repartent de la meilleure série de la dernière fois.
+  expect(await screen.findByRole('textbox', { name: 'Charge' })).toHaveProperty('value', '60')
+  await waitFor(async () => expect((await base.exercices.get('exo'))!.objectif).toBeUndefined())
 })
 
 it('exercice assisté : rappelle que plus bas = mieux', async () => {

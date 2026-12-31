@@ -65,7 +65,8 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 - Exercice assisté : pas de 1RM estimé ; la meilleure charge est la plus petite aide.
 - Exercice en secondes : pas de 1RM estimé ; on suit la durée.
 - Une série notée d'un seul côté compte pour moitié dans le total de reps.
-- Une séance garde sa propre copie de la liste d'exercices : la modifier ne change pas le modèle.
+- Une séance garde sa propre copie de la liste d'exercices : la modifier ne change pas le modèle, sauf si je le demande
+  sur la page de fin.
 - Le type de charge et la mesure d'un exercice ne changent plus dès qu'une série est notée (sinon l'historique se
   mélange). Contrôlé dans `src/base/programme.ts`.
 
@@ -188,6 +189,25 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
   Jamais après 14 jours de pause, ni après un abandon, ni pendant une série.
 - Dessin : `outils/dash.mjs` (articulations, scènes, icône). `node outils/images.mjs` fabrique les fichiers.
 
+## Modifier ses séances (31/12/2026)
+- Accueil : un crayon à côté de chaque séance ouvre l'éditeur ; « Créer une séance » est sous « Autres choix ». Le même
+  éditeur reste dans Réglages > « Mes séances ». « Remplacer » garde la place et la cible, pas la charge ni la consigne.
+- Pendant la séance, « Liste » puis « ⋯ » : ordre, remplacer, passer, superset, nombre de séries. Cela ne vaut que pour le jour.
+- Page de fin : si la liste diffère du programme, « Séance modifiée » propose « Garder pour la suite » (`src/seance/garder.ts`),
+  avec « Annuler ». Un exercice passé reste dans le programme.
+
+## Progression utile dès le premier jour (31/12/2026)
+- Sans séance terminée : ce que la page montrera (`CourbeAVenir.tsx`, sans faux chiffre), les points de départ du
+  programme rangés par séance, et un gros bouton vers la séance. Une page ne reste jamais vide.
+- Dès qu'une évolution existe, « Ces 3 derniers mois » : séances, exercices en progrès, records battus (au plus un par
+  exercice et par séance). Un zéro ne s'affiche pas. Même période que l'évolution de chaque ligne.
+- Mini-courbe par exercice : la tendance sur 3 mois, sans axe. Filtres « En progrès », « Records », « Objectifs », puis muscles.
+- « Pas encore faits » : le reste du programme, replié sous la liste.
+- Objectif : facultatif, un par exercice, écrit comme une série (« 100 kg x 5 »). On le compare à la meilleure charge faite pour
+  au moins ce nombre de reps ; sans charge ni lest, au plus de reps ou de secondes (`src/calculs/objectif.ts`). Les compteurs
+  partent du niveau actuel : l'app ne suggère jamais d'objectif. Atteint pendant une séance : annoncé une fois, en orange.
+- Changer le type de charge ou la mesure d'un exercice efface son objectif.
+
 ## Exemples de calcul attendus (fictifs)
 | Série | Résultat |
 |---|---|
@@ -222,9 +242,9 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 |---|---|
 | `src/modele/` | description des données, types de charge, muscles, bibliothèque d'exercices, contrôle d'une série |
 | `src/base/` | base locale `cran-base`, séances, programme (exercices et modèles), pesées, sauvegarde JSON, export CSV, rappel |
-| `src/seance/` | séances du jour, Dash, ordre des exercices, série proposée, dernière performance, recherche d'exercices |
+| `src/seance/` | séances du jour, Dash, ordre des exercices, changements à garder, série proposée, dernière performance, recherche d'exercices |
 | `src/ecrans/`, `src/composants/` | ce qui s'affiche |
 | `exemples/` | programme fictif, qui sert aussi de modèle de fichier à importer |
-| `src/calculs/` | 1RM estimé, poids du corps, heures et durées, points et axes des courbes, évolution, records, historique par mois, bilan de fin de séance, textes affichés |
+| `src/calculs/` | 1RM estimé, poids du corps, heures et durées, points et axes des courbes, évolution, records, objectif, vue d'ensemble, historique par mois, bilan de fin de séance, textes affichés |
 | `src/fictif.ts` | données fictives pour les tests |
 | `donnees-privees/*.test.ts` | tests privés, lancés seulement sur le PC |

@@ -7,6 +7,7 @@ const TRACES = {
   precedent: 'M15 5l-7 7 7 7',
   suivant: 'M9 5l7 7-7 7',
   plus: 'M12 5v14 M5 12h14',
+  modifier: 'M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19z M13.5 7l3.5 3.5',
   fait: 'M5 12.5l4.5 4.5L19 7.5',
 } as const
 

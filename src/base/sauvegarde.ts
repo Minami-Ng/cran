@@ -39,6 +39,11 @@ const estDate = (v: unknown): boolean =>
 const estTexteOuAbsent = (v: unknown): boolean => v === undefined || typeof v === 'string'
 const estHeureOuAbsente = (v: unknown): boolean =>
   v === undefined || (estTexte(v) && /^([01]\d|2[0-3]):[0-5]\d$/.test(v))
+const estObjectif = (v: unknown): boolean =>
+  estObjet(v) &&
+  estPositif(v.quantite) &&
+  Number.isInteger(v.quantite) &&
+  (v.charge === undefined || v.charge === 0 || estPositif(v.charge))
 const estPrevu = (v: unknown): boolean =>
   estObjet(v) &&
   estTexte(v.exerciceId) &&
@@ -58,7 +63,8 @@ const CONTROLES: Record<NomTable, (o: Objet) => boolean> = {
     Object.hasOwn(TYPES_CHARGE, o.typeCharge) &&
     (o.mesure === 'reps' || o.mesure === 'secondes') &&
     typeof o.parCote === 'boolean' &&
-    estPositif(o.pas),
+    estPositif(o.pas) &&
+    (o.objectif === undefined || estObjectif(o.objectif)),
   modeles: (o) =>
     estTexte(o.id) &&
     estTexte(o.nom) &&

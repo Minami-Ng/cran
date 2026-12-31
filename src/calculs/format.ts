@@ -45,7 +45,10 @@ function texteCharge(exercice: Exercice, charge: number | undefined): string | n
 }
 
 /** Résumé de séries. Exemples : « 22 kg x 8, 7, 7 », « 80 kg x 8 · 100 kg x 6 », « 20, 25 s ». */
-export function resumerSeries(exercice: Exercice, series: Serie[]): string {
+export function resumerSeries(
+  exercice: Exercice,
+  series: Pick<Serie, 'charge' | 'reps' | 'secondes' | 'cote'>[],
+): string {
   const groupes: { charge: string | null; quantites: string[] }[] = []
   for (const serie of series) {
     const charge = texteCharge(exercice, serie.charge)

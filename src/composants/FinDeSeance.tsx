@@ -14,12 +14,14 @@ interface Props {
   progres: Progres[]
   onHeure: (modif: Pick<Seance, 'heureDebut' | 'heureFin'>) => void
   onNote: (note: string) => void
+  /** La liste a changé pendant la séance : la garder dans le programme, ou revenir dessus. Absent si rien n'a changé. */
+  changements?: { gardes: boolean; onGarder: () => void; onAnnuler: () => void }
   onRetour: () => void
   onEnregistrer: () => void
 }
 
 /** Dernière page d'une séance : l'essentiel en trois chiffres, ce qui a progressé, et les heures à choisir. */
-export function FinDeSeance({ seance, nombreSeries, nombreExercices, progres, ...actions }: Props) {
+export function FinDeSeance({ seance, nombreSeries, nombreExercices, progres, changements, ...actions }: Props) {
   const duree = dureeEnMinutes(seance)
   const enPlus = progres.length - PROGRES_AFFICHES
   return (
@@ -47,6 +49,16 @@ export function FinDeSeance({ seance, nombreSeries, nombreExercices, progres, ..
               {enPlus > 0 && <span>et {enPlus} de plus</span>}
             </p>
           </section>
+        )}
+        {changements && (
+          <div className="carte rangee" role="status">
+            <span>{changements.gardes ? 'Programme mis à jour.' : 'Séance modifiée.'}</span>
+            {changements.gardes ? (
+              <button onClick={changements.onAnnuler}>Annuler</button>
+            ) : (
+              <button onClick={changements.onGarder}>Garder pour la suite</button>
+            )}
+          </div>
         )}
         <div className="paire">
           <ChampHeure

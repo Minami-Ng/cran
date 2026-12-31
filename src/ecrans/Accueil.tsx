@@ -183,6 +183,7 @@ export function Accueil({ base, terminee, enPause, onReprendre, onDepart }: Prop
                 )}
                 <div className="puces">
                   <button onClick={() => demarrer({ nom: 'Séance libre', exercices: [] })}>Séance vide</button>
+                  <button onClick={creer}>Créer une séance</button>
                   {avecSerieEnPlus && (
                     <button aria-pressed={semaineSansMatch} onClick={() => setSemaineSansMatch(!semaineSansMatch)}>
                       Sans match : +1 série
@@ -197,24 +198,28 @@ export function Accueil({ base, terminee, enPause, onReprendre, onDepart }: Prop
             )}
             {proposees.length > 1 && <h2>{proposees === prevues ? "Aujourd'hui" : 'Choisis ta séance'}</h2>}
             {proposees.map((m) => (
-              <button
-                key={m.id}
-                className={proposees.length === 1 ? 'principal' : 'modele'}
-                onClick={() => demarrer({ ...m, modeleId: m.id })}
-              >
-                {proposees.length === 1 ? (
-                  <>
-                    <span className="precision">Commencer</span> {m.nom}
-                  </>
-                ) : (
-                  <>
-                    {m.nom}
-                    <Icone nom="suivant" />
-                  </>
-                )}
-              </button>
+              <div key={m.id} className="rangee choix-seance">
+                <button
+                  className={proposees.length === 1 ? 'principal etendu' : 'modele etendu'}
+                  onClick={() => demarrer({ ...m, modeleId: m.id })}
+                >
+                  {proposees.length === 1 ? (
+                    <>
+                      <span className="precision">Commencer</span> {m.nom}
+                    </>
+                  ) : (
+                    <>
+                      {m.nom}
+                      <Icone nom="suivant" />
+                    </>
+                  )}
+                </button>
+                <button aria-label={`Modifier ${m.nom}`} onClick={() => setEdition(m)}>
+                  <Icone nom="modifier" />
+                </button>
+              </div>
             ))}
-            {modeles.length === 0 && (
+            {modeles.length === 0 && !autresChoix && (
               <button className="principal" onClick={creer}>
                 Créer une séance
               </button>

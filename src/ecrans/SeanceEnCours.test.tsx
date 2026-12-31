@@ -319,6 +319,58 @@ describe('Heures de la séance', () => {
   })
 })
 
+describe('Modifier la séance en cours', () => {
+  const prevus = async () => (await base.modeles.get('m'))!.exercices.map((e) => [e.exerciceId, e.series])
+  const finir = async () => {
+    rebondPasse()
+    await userEvent.click(await bouton('Quitter'))
+    await userEvent.click(await bouton('Terminer la séance'))
+    await screen.findByRole('heading', { name: 'Bien joué !' })
+  }
+
+  it('changer le nombre de séries ne touche au programme que si on le demande, et s’annule', async () => {
+    await demarrer()
+    await userEvent.click(await bouton('Valider la série 1'))
+    await userEvent.click(await bouton(/Liste$/))
+    await userEvent.click(await bouton('Modifier Squat'))
+    await userEvent.click(await bouton('Plus : Séries, Squat'))
+    await screen.findByText('reste 2')
+    await userEvent.click(await bouton('Fermer'))
+    await finir()
+    await screen.findByText('Séance modifiée.')
+    expect(await prevus()).toEqual([['exo', 2], ['saut', 2]])
+
+    await userEvent.click(await bouton('Garder pour la suite'))
+    await screen.findByText('Programme mis à jour.')
+    expect(await prevus()).toEqual([['exo', 3], ['saut', 2]])
+    await userEvent.click(await bouton('Annuler'))
+    await screen.findByText('Séance modifiée.')
+    expect(await prevus()).toEqual([['exo', 2], ['saut', 2]])
+  })
+
+  it('sans changement, la page de fin n’en parle pas', async () => {
+    await demarrer()
+    await userEvent.click(await bouton('Valider la série 1'))
+    await bouton('Valider la série 2')
+    await finir()
+    expect(screen.queryByText('Séance modifiée.')).toBeNull()
+  })
+
+  it('un objectif atteint s’annonce une seule fois', async () => {
+    await base.exercices.update('exo', { objectif: { charge: 52.5, quantite: 5 } })
+    await separer()
+    await demarrer()
+    await userEvent.click(await bouton('Plus : Charge'))
+    await userEvent.click(await bouton('Valider la série 1'))
+    await screen.findByText(/^Objectif atteint : 52,5 kg x 5$/)
+    rebondPasse()
+    await userEvent.click(await bouton('Plus : Reps'))
+    await userEvent.click(await bouton('Valider la série 2'))
+    await screen.findByText('Série 2 enregistrée')
+    expect(screen.queryByText(/Objectif atteint/)).toBeNull()
+  })
+})
+
 describe('Accueil', () => {
   beforeEach(async () => {
     vi.useFakeTimers({ toFake: ['Date'] })

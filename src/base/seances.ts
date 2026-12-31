@@ -1,5 +1,5 @@
 import { dateDuJour } from '../calculs/dates'
-import type { ExerciceDeSeance, Exercice, Seance, Serie } from '../modele/types'
+import type { ExerciceDeSeance, Exercice, ModeleSeance, Seance, Serie } from '../modele/types'
 import { problemeDate, problemeSerie } from '../modele/validation'
 import type { BaseCran } from './base'
 
@@ -109,19 +109,22 @@ export interface EtatSeance {
   seances: Seance[]
   /** Toutes les séries, passées et du jour, des exercices de cette séance. */
   series: Serie[]
+  /** La séance du programme dont elle vient, si elle existe encore. */
+  modele?: ModeleSeance
 }
 
 /** Tout ce qu'il faut pour afficher la séance en cours, lu d'un seul coup. Null s'il n'y en a pas. */
 export async function lireEtatSeance(base: BaseCran): Promise<EtatSeance | null> {
-  return base.transaction('r', base.seances, base.exercices, base.series, async () => {
+  return base.transaction('r', base.seances, base.exercices, base.series, base.modeles, async () => {
     const seance = await seanceEnCours(base)
     if (!seance) return null
     const ids = seance.exercices.map((e) => e.exerciceId)
-    const [exercices, seances, series] = await Promise.all([
+    const [exercices, seances, series, modele] = await Promise.all([
       base.exercices.toArray(),
       base.seances.toArray(),
       base.series.where('exerciceId').anyOf(ids).toArray(),
+      seance.modeleId === undefined ? undefined : base.modeles.get(seance.modeleId),
     ])
-    return { seance, exercices: new Map(exercices.map((e) => [e.id, e])), seances, series }
+    return { seance, exercices: new Map(exercices.map((e) => [e.id, e])), seances, series, modele }
   })
 }

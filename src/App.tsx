@@ -31,7 +31,7 @@ export function App({ base }: { base: BaseCran }) {
       {onglet === 'reglages' ? (
         <Reglages base={base} />
       ) : onglet === 'progression' ? (
-        <Progression base={base} />
+        <Progression base={base} onSeance={() => setOnglet('seance')} />
       ) : onglet === 'historique' ? (
         <Historique base={base} />
       ) : etat === undefined ? (

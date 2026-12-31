@@ -3,7 +3,7 @@ import { useState } from 'react'
 import type { BaseCran } from '../base/base'
 import { enregistrerModele, nettoyerModele } from '../base/programme'
 import type { Exercice, ExercicePrevu, ModeleSeance } from '../modele/types'
-import { ajouter, deplacer, reperes } from '../seance/deroulement'
+import { ajouter, deplacer, remplacer, reperes } from '../seance/deroulement'
 import { ChoixExercice } from './ChoixExercice'
 import { Compteur } from './Compteur'
 import { Suppression } from './Suppression'
@@ -14,11 +14,12 @@ interface Props {
   onFermer: () => void
 }
 
-/** Modifier un modèle de séance. Chaque changement est enregistré tout de suite. */
+/** Modifier une séance du programme. Chaque changement est enregistré tout de suite. */
 export function EditeurModele({ base, modele: initial, onFermer }: Props) {
   const [modele, setModele] = useState(initial)
   const [ouvert, setOuvert] = useState<string | null>(null)
-  const [ajout, setAjout] = useState(false)
+  /** Choix d'un exercice : en ajouter un, ou remplacer celui de ce rang. */
+  const [choix, setChoix] = useState<'ajout' | number | null>(null)
   const [info, setInfo] = useState<{ texte: string; erreur?: boolean; annuler?: ExercicePrevu[] } | null>(null)
   const liste = useLiveQuery(() => base.exercices.toArray(), [base])
   if (!liste) return <main className="ecran" />
@@ -45,21 +46,27 @@ export function EditeurModele({ base, modele: initial, onFermer }: Props) {
   }
 
   function choisir(exercice: Exercice) {
-    if (!prevus.some((e) => e.exerciceId === exercice.id)) {
+    setOuvert(exercice.id)
+    setChoix(null)
+    if (prevus.some((e) => e.exerciceId === exercice.id)) {
+      setInfo({ texte: 'Déjà dans la séance.' })
+    } else if (typeof choix === 'number') {
+      const ancien = exercices.get(prevus[choix]!.exerciceId)
+      modifier({ exercices: remplacer(prevus, choix, ancien ?? exercice, exercice, false) })
+      setInfo({ texte: `Remplacé : ${ancien?.nom ?? 'exercice'}`, annuler: prevus })
+    } else {
       modifier({ exercices: ajouter(prevus, Math.max(0, prevus.length - 1), exercice) })
     }
-    setOuvert(exercice.id)
-    setAjout(false)
   }
 
-  if (ajout) {
+  if (choix !== null) {
     return (
       <ChoixExercice
         base={base}
-        titre="Ajouter un exercice"
+        titre={choix === 'ajout' ? 'Ajouter un exercice' : 'Remplacer par'}
         exercices={liste}
         onChoix={choisir}
-        onFermer={() => setAjout(false)}
+        onFermer={() => setChoix(null)}
       />
     )
   }
@@ -109,6 +116,7 @@ export function EditeurModele({ base, modele: initial, onFermer }: Props) {
                     dernier={i === prevus.length - 1}
                     onModifier={(modif) => modifierPrevu(i, modif)}
                     onDeplacer={(sens) => modifier({ exercices: deplacer(prevus, i, sens) })}
+                    onRemplacer={() => setChoix(i)}
                     onRetirer={() => retirer(i)}
                   />
                 )}
@@ -127,9 +135,9 @@ export function EditeurModele({ base, modele: initial, onFermer }: Props) {
           />
         </label>
         <Suppression
-          libelle="Supprimer ce modèle"
-          question="Supprimer ce modèle ? Tes séances déjà notées restent dans l'app."
-          confirmation="Supprimer le modèle"
+          libelle="Supprimer du programme"
+          question="Supprimer cette séance du programme ? Ce que tu as déjà noté reste dans l'historique."
+          confirmation="Oui, supprimer du programme"
           onSupprimer={async () => {
             await base.modeles.delete(modele.id)
             onFermer()
@@ -145,7 +153,7 @@ export function EditeurModele({ base, modele: initial, onFermer }: Props) {
             {info.annuler && <button onClick={() => modifier({ exercices: info.annuler! })}>Annuler</button>}
           </div>
         )}
-        <button className="principal" onClick={() => setAjout(true)}>
+        <button className="principal" onClick={() => setChoix('ajout')}>
           Ajouter un exercice
         </button>
       </div>
@@ -159,6 +167,7 @@ function DetailPrevu(props: {
   dernier: boolean
   onModifier: (modif: Partial<ExercicePrevu>) => void
   onDeplacer: (sens: -1 | 1) => void
+  onRemplacer: () => void
   onRetirer: () => void
 }) {
   const { exercice, prevu, onModifier } = props
@@ -242,6 +251,7 @@ function DetailPrevu(props: {
       <div className="puces">
         <button onClick={() => props.onDeplacer(-1)}>Monter</button>
         <button onClick={() => props.onDeplacer(1)}>Descendre</button>
+        <button onClick={props.onRemplacer}>Remplacer</button>
         <button className="danger" onClick={props.onRetirer}>
           Retirer
         </button>

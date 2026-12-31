@@ -66,6 +66,33 @@ it('retirer un exercice d’un modèle s’annule', async () => {
   await waitFor(async () => expect((await base.modeles.get('m'))!.exercices).toHaveLength(1))
 })
 
+it('accueil : le crayon ouvre la séance, et remplacer un exercice garde sa place et sa cible', async () => {
+  await base.exercices.bulkAdd([exercice({ nom: 'Squat' }), exercice({ id: 'saut', nom: 'Saut' }), exercice({ id: 'fente', nom: 'Fente' })])
+  const prevu = { series: 4, cibleMin: 5, cibleMax: 6 }
+  await base.modeles.add({
+    id: 'm',
+    nom: 'Jambes',
+    exercices: [{ exerciceId: 'exo', ...prevu, consigne: 'Dos droit', chargeDepart: 40 }, { exerciceId: 'saut', ...prevu }],
+  })
+  const enregistres = async () => (await base.modeles.get('m'))!.exercices
+  render(<App base={base} />)
+  await cliquer('Modifier Jambes')
+  await cliquer(/^A Squat/)
+  await cliquer('Remplacer')
+  await userEvent.type(await screen.findByRole('searchbox'), 'Fente')
+  await cliquer('Fente')
+  await screen.findByText('Remplacé : Squat')
+  await waitFor(async () => expect(await enregistres()).toMatchObject([{ exerciceId: 'fente', ...prevu }, { exerciceId: 'saut' }]))
+  // La charge et la consigne étaient celles de l'ancien exercice.
+  expect((await enregistres())[0]).not.toHaveProperty('chargeDepart')
+  await cliquer('Annuler')
+  await waitFor(async () => expect((await enregistres())[0]).toMatchObject({ exerciceId: 'exo', chargeDepart: 40 }))
+
+  await cliquer('Fermer')
+  await bouton('Commencer Jambes')
+  expect(await base.seances.count()).toBe(0)
+})
+
 it('bibliothèque : rangée par muscle, un exercice n’entre dans l’app que si on le choisit', async () => {
   await base.exercices.add(exercice({ nom: 'Push-up', groupe: 'pectoraux' }))
   render(<App base={base} />)

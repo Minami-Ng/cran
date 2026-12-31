@@ -1,8 +1,10 @@
 import { useRef, useState } from 'react'
 import type { SeanceTerminee } from '../App'
 import { enregistrerSeries, type BaseCran } from '../base/base'
+import { enregistrerModele } from '../base/programme'
 import { abandonnerSeance, corrigerSerie, modifierSeance, terminerSeance, type EtatSeance } from '../base/seances'
 import { progresDeLaSeance } from '../calculs/bilan'
+import { atteint, texteObjectif } from '../calculs/objectif'
 import { dateDuJour } from '../calculs/dates'
 import { formaterDate, resumerSeries } from '../calculs/format'
 import { estNouveauRecord } from '../calculs/records'
@@ -15,7 +17,7 @@ import { ListeExercices } from '../composants/ListeExercices'
 import { Quitter } from '../composants/Quitter'
 import { SaisieSerie } from '../composants/SaisieSerie'
 import { CorrectionSerie, DELAI_ANTI_REBOND } from '../composants/Series'
-import type { Exercice, ExerciceDeSeance, Serie } from '../modele/types'
+import type { Exercice, ExerciceDeSeance, ModeleSeance, Serie } from '../modele/types'
 import { chargeObligatoire } from '../modele/validation'
 import {
   ajouter,
@@ -29,11 +31,12 @@ import {
   reperes,
   restantes,
 } from '../seance/deroulement'
+import { aGarder } from '../seance/garder'
 import { avecChargeParDefaut, dernierePerformance, preremplir, type Saisie } from '../seance/preremplissage'
 
 interface Info {
   texte: string
-  /** Records battus à l'instant. */
+  /** Records battus, ou objectifs atteints, à l'instant. */
   records?: string[]
   erreur?: boolean
   annuler?: () => Promise<unknown>
@@ -50,7 +53,7 @@ interface Props {
 }
 
 export function SeanceEnCours({ base, etat, onTerminee, onPause }: Props) {
-  const { seance, exercices, seances, series } = etat
+  const { seance, exercices, seances, series, modele } = etat
   const prevus = seance.exercices
   const duJour = series.filter((s) => s.seanceId === seance.id)
 
@@ -63,6 +66,8 @@ export function SeanceEnCours({ base, etat, onTerminee, onPause }: Props) {
   const [separes, setSepares] = useState<Record<string, boolean>>({})
   const [feuille, setFeuille] = useState<Feuille | null>(null)
   const [info, setInfo] = useState<Info | null>(null)
+  /** La séance du programme telle qu'elle était, si les changements du jour viennent d'y être gardés. */
+  const [modeleAvant, setModeleAvant] = useState<ModeleSeance | null>(null)
   const dernierAppui = useRef(-Infinity)
 
   const choisi = prevus.findIndex((e) => e.exerciceId === courantId)
@@ -173,6 +178,7 @@ export function SeanceEnCours({ base, etat, onTerminee, onPause }: Props) {
     )
   }
   if (feuille?.type === 'fin') {
+    const liste = modele && aGarder(modele.exercices, prevus)
     return (
       <FinDeSeance
         seance={seance}
@@ -181,6 +187,23 @@ export function SeanceEnCours({ base, etat, onTerminee, onPause }: Props) {
         progres={progresDeLaSeance(etat, seance)}
         onHeure={(heures) => executer(() => modifierSeance(base, seance.id, heures))}
         onNote={(note) => executer(() => modifierSeance(base, seance.id, { note: note || undefined }))}
+        changements={
+          modele && (liste || modeleAvant)
+            ? {
+                gardes: !liste,
+                onGarder: () =>
+                  executer(async () => {
+                    await enregistrerModele(base, { ...modele, exercices: liste! })
+                    setModeleAvant(modeleAvant ?? modele)
+                  }),
+                onAnnuler: () =>
+                  executer(async () => {
+                    await base.modeles.put(modeleAvant!)
+                    setModeleAvant(null)
+                  }),
+              }
+            : undefined
+        }
         onRetour={() => setFeuille(null)}
         onEnregistrer={principal(enregistrer)}
       />
@@ -208,6 +231,9 @@ export function SeanceEnCours({ base, etat, onTerminee, onPause }: Props) {
             const liste = prevus.with(i, { ...prevus[i]!, enchaineAvecSuivant })
             return changerListe(liste, enchaineAvecSuivant ? 'Superset créé' : 'Superset séparé')
           })
+        }
+        onSeries={(i, nombre) =>
+          executer(async () => void (await base.seances.update(seance.id, { exercices: prevus.with(i, { ...prevus[i]!, series: nombre }) })))
         }
         onRemplacer={(i) => setFeuille({ type: 'remplacer', index: i })}
         estSepare={estSepare}
@@ -308,6 +334,9 @@ export function SeanceEnCours({ base, etat, onTerminee, onPause }: Props) {
 
     const records = notees.flatMap((serie, i) => {
       const e = aFaire[i]!.exercice
+      if (atteint(e, serie) && !series.some((s) => s.exerciceId === e.id && atteint(e, s))) {
+        return `Objectif atteint : ${superset ? `${e.nom}, ` : ''}${texteObjectif(e, e.objectif!)}`
+      }
       if (!estNouveauRecord(e, serie, series)) return []
       return `Record : ${superset ? `${e.nom}, ` : ''}${resumerSeries(e, [serie])}`
     })

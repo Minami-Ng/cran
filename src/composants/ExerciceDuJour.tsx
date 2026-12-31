@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { resumerSeries } from '../calculs/format'
+import { texteCible } from '../calculs/libelles'
 import type { Exercice, ExerciceDeSeance, Serie } from '../modele/types'
 import { parRang } from '../seance/deroulement'
 import type { Performance } from '../seance/preremplissage'
@@ -83,13 +84,6 @@ export function ExerciceDuJour(props: Props) {
       )}
     </section>
   )
-}
-
-/** Exemple : « 3 x 3 à 5 reps par côté · RIR 2 ». */
-function texteCible(exercice: Exercice, { series, cibleMin, cibleMax, effort }: ExerciceDeSeance): string {
-  const quantite = cibleMin === cibleMax ? `${cibleMin}` : `${cibleMin} à ${cibleMax}`
-  const cible = `${series} x ${quantite} ${exercice.mesure === 'reps' ? 'reps' : 's'}${exercice.parCote ? ' par côté' : ''}`
-  return effort ? `${cible} · ${effort}` : cible
 }
 
 /** Consigne, puis RIR et tempo expliqués en une phrase chacun. */
