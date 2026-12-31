@@ -1,6 +1,6 @@
-# Memorep : mémo pour Claude
+# Hoplete : mémo pour Claude
 
-Carnet de musculation personnel. Un seul utilisateur, sur iPhone, à la salle, d'une main, parfois sans réseau.
+Carnet d'entraînement personnel pour un athlète. Un seul utilisateur, sur iPhone, à la salle, d'une main, parfois sans réseau.
 **L'essentiel : noter une série sans effort et voir si on progresse sur chaque exercice.**
 
 Ce fichier est public. Le cahier des charges complet et les décisions personnelles sont dans `donnees-privees/`
@@ -28,7 +28,7 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 - Zone tactile d'au moins 48 px ; chiffres importants très grands et contrastés (thème sombre).
 - Annuler plutôt que demander confirmation. Confirmation réservée aux suppressions dans l'historique.
 - Mots de tous les jours. Pas de jargon, pas de réglage obligatoire avant de commencer.
-- Ni badges, ni séries de jours, ni message culpabilisant.
+- Ni badges, ni séries de jours, ni message culpabilisant. Dash taquine, dans les limites décrites plus bas.
 
 ## Technique
 - PWA (site installable sur l'écran d'accueil) : React, TypeScript, Vite.
@@ -41,7 +41,7 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 - Adresse prévue : `https://minami-ng.github.io/cran/` (nom de base Vite : `/cran/`).
 
 ## Décisions (29/12/2026)
-- Nom : **Memorep** (31/12/2026), signature : « Il retient, tu progresses. » Écrits dans `src/marque.ts`. L'app s'appelait
+- Nom : **Hoplete** (31/12/2026), signature : « Train for your next leap. » Écrits dans `src/marque.ts`. L'app s'appelait
   Cran : l'adresse, la base, les caches et `app: 'cran'` dans les fichiers gardent ce nom, sinon l'app installée perdrait
   ses données.
 - Rien n'est figé dans le code : exercices et séances se créent et se modifient dans l'app, ou s'importent
@@ -142,7 +142,7 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
   « Autres choix ».
 - Réglages : l'état de l'appareil ne s'affiche que s'il y a un problème ; l'export CSV est dans un volet.
 
-## Superset, sortie, durée, mascotte (31/12/2026)
+## Superset, sortie, durée (31/12/2026)
 - Superset (A1, A2) : tous ses exercices sur la même page, et un appui note une série de chacun, d'un seul bloc. Un
   exercice en retard est rattrapé seul (`prochainTour` dans `src/seance/deroulement.ts`). Deux exercices avec charge
   doivent tenir sans défiler en 402 x 778.
@@ -152,8 +152,20 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 - Heures de début et de fin (`HH:MM`) notées toutes seules, échauffement compris, corrigibles dans l'historique. Séance
   terminée plus d'une heure après la dernière série : c'est l'heure de cette série qui compte. Fin plus petite que le
   début : après minuit.
-- Mascotte : Mémo, un petit cerveau athlète (mémoire + reps). Seulement aux moments calmes (accueil, fin de séance, pages vides),
-  jamais pendant une série, jamais pour un reproche. Dessin et icônes : `outils/images.mjs`.
+
+## Hoplete et Dash (31/12/2026)
+- Hoplete = hop (bond) + athlete. L'app suit la progression d'un **athlète** : force, sauts, sprints. Elle ne s'adresse pas à
+  quelqu'un qui cherche seulement du muscle. Les textes et les exemples doivent le refléter.
+- Mascotte : Dash, le lièvre de la fable. Il a perdu contre la tortue en comptant sur son talent ; il s'entraîne pour la
+  revanche. Message : la régularité bat le talent. Longues jambes, corps fin, oreilles en arrière, bandeau, dossard 2,
+  pointes ; bleu électrique et jaune fluo. Jamais de gros muscles, et son corps ne change pas.
+- Ce que Dash fait et dit : `src/seance/dash.ts`. Son décor suit le nombre de séances terminées et ne recule jamais :
+  échauffement, piste (6), compétition (24), podium (60). Séance finie : il bondit. Séance du jour faite : il s'étire.
+- Jour de repos : il dort. C'est un jour sans séance à son nom si les modèles portent des jours (« Lundi dos »), sinon le
+  lendemain d'une séance.
+- Il taquine un peu (« La tortue s'est entraînée aujourd'hui. Je dis ça, je dis rien. »), les jours prévus seulement.
+  Jamais après 14 jours de pause, ni après un abandon, ni pendant une série.
+- Dessin : `outils/dash.mjs` (articulations, scènes, icône). `node outils/images.mjs` fabrique les fichiers.
 
 ## Exemples de calcul attendus (fictifs)
 | Série | Résultat |
@@ -181,7 +193,7 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 | `npm test` | lance les tests |
 | `npm run build` | fabrique la version à publier dans `dist/` |
 | `npm run preview` | essaie cette version, mode hors ligne compris : http://localhost:4173/cran/ |
-| `node outils/images.mjs` | redessine la mascotte et les icônes (avec Edge ou Chrome) |
+| `node outils/images.mjs` | redessine Dash et les icônes (avec Edge ou Chrome) |
 | `npm run verifier` | contrôle les types puis lance les tests ; à faire avant chaque commit |
 
 ## Où se trouve quoi
@@ -189,7 +201,7 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 |---|---|
 | `src/modele/` | description des données, types de charge, contrôle d'une série |
 | `src/base/` | base locale `cran-base`, séances, programme (exercices et modèles), pesées, sauvegarde JSON, export CSV, rappel |
-| `src/seance/` | séances du jour, ordre des exercices, série proposée, dernière performance, recherche d'exercices |
+| `src/seance/` | séances du jour, Dash, ordre des exercices, série proposée, dernière performance, recherche d'exercices |
 | `src/ecrans/`, `src/composants/` | ce qui s'affiche |
 | `exemples/` | programme fictif, qui sert aussi de modèle de fichier à importer |
 | `src/calculs/` | 1RM estimé, poids du corps, heures et durées, points et axes des courbes, évolution, records, historique par mois, textes affichés |

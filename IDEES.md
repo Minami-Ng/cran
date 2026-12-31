@@ -8,6 +8,12 @@ Rien ici n'est prévu dans la première version. On y revient quand l'essentiel 
   Il faudra distinguer les deux sur la courbe, sinon elle affichera une fausse progression.
 - Suggérer discrètement une hausse de charge quand les séries deviennent faciles.
 
+## Pour un athlète (31/12/2026) : le plus utile
+- Sprints : noter un temps au centième, où **plus court = mieux**. Aujourd'hui, un exercice en secondes n'accepte que des
+  secondes entières, et plus long = mieux (gainage) : un sprint amélioré s'afficherait comme une baisse.
+- Sauts et lancers : noter une hauteur ou une distance (cm, m). Aujourd'hui, un saut ne compte que des reps.
+- Familles « course » et « sauts » dans la liste des exercices, et des sprints dans le catalogue privé, qui n'en a aucun.
+
 ## Du point de vue d'un utilisateur à la salle (31/12/2026), par ordre d'utilité
 1. Garder l'écran allumé pendant la séance : ne plus déverrouiller le téléphone à chaque série.
 2. Temps de repos : afficher discrètement le temps écoulé depuis la dernière série, sans alarme.

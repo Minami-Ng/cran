@@ -89,27 +89,39 @@ h3 {
 }
 
 /* Prend la place libre, et se fait petite quand il n'y en a pas. */
-.pile.defile > .mascotte {
+.pile.defile > .dash {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  max-height: 290px;
+  margin: auto 0;
+  /* Le bond déborde un instant : sans cela, une barre de défilement apparaît. */
+  overflow: hidden;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.dash img {
   flex: 1 1 0;
   width: 100%;
   min-height: 0;
-  max-height: 200px;
-  margin: auto 0;
   object-fit: contain;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .mascotte.contente {
-    animation: souleve 0.5s ease-out;
+  .dash .elan {
+    animation: elan 0.6s ease-out;
   }
 }
 
-@keyframes souleve {
+@keyframes elan {
   from {
-    transform: translateY(24px) scale(0.9);
+    transform: translate(-60px, 20px);
   }
   60% {
-    transform: translateY(-8px) scale(1.03);
+    transform: translate(10px, -14px);
   }
 }
 

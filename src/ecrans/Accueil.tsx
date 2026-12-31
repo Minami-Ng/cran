@@ -9,11 +9,12 @@ import { demarrerSeance, retablirSeance, type Depart } from '../base/seances'
 import { dateDuJour, parDate } from '../calculs/dates'
 import { formaterDate } from '../calculs/format'
 import { dureeEnMinutes, formaterDuree, formaterHeure } from '../calculs/heures'
+import { Dash } from '../composants/Dash'
 import { EditeurModele } from '../composants/EditeurModele'
 import { ImportFichier } from '../composants/ImportFichier'
-import { Mascotte } from '../composants/Mascotte'
 import { NOM, SIGNATURE } from '../marque'
 import type { ModeleSeance, Seance } from '../modele/types'
+import { dashDuJour } from '../seance/dash'
 import { seancesDuJour } from '../seance/duJour'
 
 interface Props {
@@ -65,6 +66,13 @@ export function Accueil({ base, terminee, enPause, onReprendre, onDepart }: Prop
   )
   const creer = async () => setEdition(await creerModele(base))
   const prevues = seancesDuJour(modeles, dateDuJour())
+  const dash = dashDuJour({
+    seances,
+    modeles,
+    aujourdhui: dateDuJour(),
+    vientDeFinir: finie !== undefined,
+    muet: nombreExercices === 0 || enPause !== null || (terminee !== null && !finie),
+  })
   const proposees = prevues.length > 0 && !autresChoix ? prevues : modeles
 
   async function demarrer(depart: Depart) {
@@ -79,7 +87,9 @@ export function Accueil({ base, terminee, enPause, onReprendre, onDepart }: Prop
       <div className="defile pile">
         <div>
           <h1>{NOM}</h1>
-          <p className="discret">{SIGNATURE}</p>
+          <p className="discret" lang="en">
+            {SIGNATURE}
+          </p>
         </div>
         {terminee?.nombre === 0 && (
           <p className="carte" role="status">
@@ -154,11 +164,12 @@ export function Accueil({ base, terminee, enPause, onReprendre, onDepart }: Prop
         )}
         {nombreExercices === 0 && (
           <p className="discret">
-            Voici Mémo : il retient tes séances à ta place. Commence par importer ton programme, un fichier .json qui contient tes exercices et tes séances. Tu peux
-            aussi créer ta première séance ici.
+            Voici Dash, le lièvre qui a perdu contre la tortue. Cette fois, il s'entraîne. Commence par importer ton
+            programme, un fichier .json qui contient tes exercices et tes séances. Tu peux aussi créer ta première séance
+            ici.
           </p>
         )}
-        <Mascotte contente={finie !== undefined} />
+        <Dash {...dash} />
       </div>
 
       <div className="bas pile">

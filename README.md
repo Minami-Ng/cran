@@ -1,8 +1,8 @@
-# Memorep
+# Hoplete
 
-**Il retient, tu progresses.**
+**Train for your next leap.**
 
-Un carnet de musculation personnel, pensé pour être utilisé d'une main entre deux séries :
+Un carnet d'entraînement pour athlète, avec ses propres exercices, pensé pour être utilisé d'une main entre deux séries :
 
 - noter une série identique à la précédente en un appui ;
 - voir sa dernière performance sans la chercher ;
@@ -16,7 +16,7 @@ L'app : https://minami-ng.github.io/cran/
 ## Installer sur iPhone
 1. Ouvrir l'adresse ci-dessus dans Safari.
 2. Toucher Partager, puis « Sur l'écran d'accueil ».
-3. Ouvrir Memorep depuis son icône, une première fois avec du réseau. L'app marche ensuite hors ligne.
+3. Ouvrir Hoplete depuis son icône, une première fois avec du réseau. L'app marche ensuite hors ligne.
 
 Supprimer l'icône efface les données : sauvegardez-les d'abord depuis les réglages.
 
@@ -33,7 +33,7 @@ En Python :
 
 ```python
 import pandas as pd
-series = pd.read_csv("memorep-export-2026-01-06.csv", sep=";", decimal=",", parse_dates=["date"])
+series = pd.read_csv("hoplete-export-2026-01-06.csv", sep=";", decimal=",", parse_dates=["date"])
 ```
 
 `charge_kg` dépend de `type_charge` :

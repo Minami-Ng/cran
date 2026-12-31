@@ -6,7 +6,7 @@ import { formaterDate, resumerSeries } from '../calculs/format'
 import { nomIndicateur, texteEcart, texteReference } from '../calculs/libelles'
 import { chercher } from '../seance/recherche'
 import { useDefilement } from '../composants/defilement'
-import { Mascotte } from '../composants/Mascotte'
+import { Dash } from '../composants/Dash'
 import { FicheExercice } from './FicheExercice'
 import { suivre, type Suivi } from '../calculs/suivi'
 
@@ -81,7 +81,7 @@ export function Progression({ base }: { base: BaseCran }) {
         {suivis.size === 0 && !enCoursAvecSeries && (
           <>
             <p className="discret">Termine une première séance : tes exercices apparaîtront ici.</p>
-            <Mascotte />
+            <Dash scene="echauffement" />
           </>
         )}
         {faits.some((s) => s.evolution) && <p className="discret">À droite : évolution sur 3 mois.</p>}

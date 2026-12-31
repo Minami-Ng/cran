@@ -5,7 +5,7 @@ import { formaterJour, formaterMois, resumerSeries } from '../calculs/format'
 import { dureeEnMinutes, formaterDuree } from '../calculs/heures'
 import { parExercice, parMois, type SeancePassee } from '../calculs/historique'
 import { useDefilement } from '../composants/defilement'
-import { Mascotte } from '../composants/Mascotte'
+import { Dash } from '../composants/Dash'
 import { avecMajuscule } from '../modele/groupes'
 import type { Exercice } from '../modele/types'
 import { FicheSeance } from './FicheSeance'
@@ -79,7 +79,7 @@ export function Historique({ base }: { base: BaseCran }) {
         {mois.length === 0 && (
           <>
             <p className="discret">Tes séances terminées apparaîtront ici.</p>
-            <Mascotte />
+            <Dash scene="echauffement" />
           </>
         )}
       </div>

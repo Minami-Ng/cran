@@ -52,7 +52,7 @@ export default defineConfig({
         id: '/cran/',
         name: NOM,
         short_name: NOM,
-        description: 'Carnet de musculation personnel',
+        description: "Carnet d'entraînement pour athlète",
         lang: 'fr',
         display: 'standalone',
         orientation: 'portrait',
