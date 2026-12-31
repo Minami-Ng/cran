@@ -2,7 +2,14 @@ import { useRef, useState } from 'react'
 import type { SeanceTerminee } from '../App'
 import { enregistrerSeries, type BaseCran } from '../base/base'
 import { enregistrerModele } from '../base/programme'
-import { abandonnerSeance, corrigerSerie, modifierSeance, terminerSeance, type EtatSeance } from '../base/seances'
+import {
+  abandonnerSeance,
+  corrigerSerie,
+  modifierSeance,
+  modifierSeanceOuverte,
+  terminerSeance,
+  type EtatSeance,
+} from '../base/seances'
 import { progresDeLaSeance } from '../calculs/bilan'
 import { atteint, texteObjectif } from '../calculs/objectif'
 import { dateDuJour } from '../calculs/dates'
@@ -10,6 +17,7 @@ import { formaterDate, resumerSeries } from '../calculs/format'
 import { estNouveauRecord } from '../calculs/records'
 import { ChoixExercice } from '../composants/ChoixExercice'
 import { Depart } from '../composants/Depart'
+import { EditeurModele } from '../composants/EditeurModele'
 import { ExerciceDuJour } from '../composants/ExerciceDuJour'
 import { FinDeSeance } from '../composants/FinDeSeance'
 import { Icone } from '../composants/Icone'
@@ -68,6 +76,8 @@ export function SeanceEnCours({ base, etat, onTerminee, onPause }: Props) {
   const [info, setInfo] = useState<Info | null>(null)
   /** La séance du programme telle qu'elle était, si les changements du jour viennent d'y être gardés. */
   const [modeleAvant, setModeleAvant] = useState<ModeleSeance | null>(null)
+  /** Séance ouverte dans l'éditeur, avant de commencer. */
+  const [edition, setEdition] = useState<{ modele: ModeleSeance; duProgramme: boolean } | null>(null)
   const dernierAppui = useRef(-Infinity)
 
   const choisi = prevus.findIndex((e) => e.exerciceId === courantId)
@@ -143,12 +153,35 @@ export function SeanceEnCours({ base, etat, onTerminee, onPause }: Props) {
   }
 
   if (!seance.echauffementFait && duJour.length === 0) {
+    // Conforme au programme : on modifie les deux. Sinon (séance vide, ou « refaire la dernière »), seulement celle du jour.
+    const modifierLaSeance = () =>
+      setEdition(
+        modele && !aGarder(modele.exercices, prevus)
+          ? { modele, duProgramme: true }
+          : {
+              modele: { id: seance.id, nom: seance.nom, rappel: seance.rappel, exercices: prevus },
+              duProgramme: false,
+            },
+      )
+    if (edition) {
+      return (
+        <EditeurModele
+          base={base}
+          modele={edition.modele}
+          duProgramme={edition.duProgramme}
+          onEnregistrer={(contenu) => modifierSeanceOuverte(base, seance, contenu, edition.duProgramme)}
+          onFermer={() => setEdition(null)}
+          onSupprimee={quitter}
+        />
+      )
+    }
     return (
       <Depart
         seance={seance}
         onArrivee={(heureDebut) => executer(() => modifierSeance(base, seance.id, { heureDebut }))}
         onCommencer={principal(async () => void (await base.seances.update(seance.id, { echauffementFait: true })))}
-        onChanger={quitter}
+        onQuitter={quitter}
+        onModifier={modifierLaSeance}
       />
     )
   }

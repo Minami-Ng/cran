@@ -2,6 +2,7 @@ import { dateDuJour } from '../calculs/dates'
 import type { ExerciceDeSeance, Exercice, ModeleSeance, Seance, Serie } from '../modele/types'
 import { problemeDate, problemeSerie } from '../modele/validation'
 import type { BaseCran } from './base'
+import { NOM_NOUVEAU, enregistrerModele } from './programme'
 
 export interface Depart {
   nom: string
@@ -11,6 +12,15 @@ export interface Depart {
   /** Ajoute une série aux exercices prévus pour cela. */
   semaineSansMatch?: boolean
 }
+
+/** Copie pour le jour même. Une semaine sans match ajoute une série aux exercices prévus pour cela. */
+const copier = (exercices: ExerciceDeSeance[], semaineSansMatch: boolean): ExerciceDeSeance[] =>
+  exercices.map(({ passe: _passe, serieAjoutee, ...prevu }) => {
+    const series = prevu.series - (serieAjoutee ? 1 : 0)
+    return semaineSansMatch && prevu.serieEnPlus
+      ? { ...prevu, series: series + 1, serieAjoutee: true }
+      : { ...prevu, series }
+  })
 
 /** Démarre une séance, sauf s'il y en a déjà une en cours : dans ce cas, c'est elle qui continue. */
 export async function demarrerSeance(base: BaseCran, depart: Depart): Promise<void> {
@@ -24,13 +34,29 @@ export async function demarrerSeance(base: BaseCran, depart: Depart): Promise<vo
       nom,
       rappel,
       modeleId,
-      exercices: exercices.map(({ passe: _passe, serieAjoutee, ...prevu }) => {
-        const series = prevu.series - (serieAjoutee ? 1 : 0)
-        return semaineSansMatch && prevu.serieEnPlus
-          ? { ...prevu, series: series + 1, serieAjoutee: true }
-          : { ...prevu, series }
-      }),
+      exercices: copier(exercices, semaineSansMatch),
       terminee: false,
+    })
+  })
+}
+
+/**
+ * Change le nom, l'échauffement ou les exercices de la séance ouverte, avant sa première série.
+ * Avec `programme`, le changement vaut aussi pour les prochaines fois.
+ */
+export async function modifierSeanceOuverte(
+  base: BaseCran,
+  seance: Seance,
+  contenu: ModeleSeance,
+  programme: boolean,
+): Promise<void> {
+  const semaineSansMatch = seance.exercices.some((e) => e.serieAjoutee)
+  await base.transaction('rw', base.seances, base.modeles, async () => {
+    if (programme) await enregistrerModele(base, contenu)
+    await base.seances.update(seance.id, {
+      nom: contenu.nom.trim() || NOM_NOUVEAU,
+      rappel: contenu.rappel,
+      exercices: programme ? copier(contenu.exercices, semaineSansMatch) : contenu.exercices,
     })
   })
 }

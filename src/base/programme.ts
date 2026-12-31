@@ -76,11 +76,15 @@ export async function fixerObjectif(base: BaseCran, exercice: Exercice, objectif
   await base.exercices.update(exercice.id, { objectif })
 }
 
-const NOM_NOUVEAU = 'Nouvelle séance'
+export const NOM_NOUVEAU = 'Nouvelle séance'
+
+/** Créée, mais sans nom ni contenu : rien à proposer, rien à garder. */
+export const jamaisRemplie = ({ nom, exercices, rappel }: ModeleSeance): boolean =>
+  nom === NOM_NOUVEAU && exercices.length === 0 && !rappel
 
 /** Supprime un modèle créé puis refermé sans rien y mettre. */
 export async function nettoyerModele(base: BaseCran, modele: ModeleSeance): Promise<void> {
-  if (modele.nom === NOM_NOUVEAU && modele.exercices.length === 0 && !modele.rappel) await base.modeles.delete(modele.id)
+  if (jamaisRemplie(modele)) await base.modeles.delete(modele.id)
 }
 
 export async function creerModele(base: BaseCran): Promise<ModeleSeance> {
@@ -91,5 +95,5 @@ export async function creerModele(base: BaseCran): Promise<ModeleSeance> {
 
 /** Enregistre un modèle modifié dans l'app. Un nom vide est remplacé, pour rester choisissable. */
 export async function enregistrerModele(base: BaseCran, modele: ModeleSeance): Promise<void> {
-  await base.modeles.put({ ...modele, nom: modele.nom.trim() || 'Séance sans nom', modifieLe: Date.now() })
+  await base.modeles.put({ ...modele, nom: modele.nom.trim() || NOM_NOUVEAU, modifieLe: Date.now() })
 }

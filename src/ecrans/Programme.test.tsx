@@ -23,9 +23,7 @@ afterEach(async () => {
 it('app vide : créer une séance et un exercice, puis noter la première série', async () => {
   render(<App base={base} />)
   await cliquer('Créer une séance')
-  const nom = await screen.findByRole('textbox', { name: 'Nom' })
-  await userEvent.clear(nom)
-  await userEvent.type(nom, 'Bras')
+  await userEvent.type(await screen.findByRole('textbox', { name: 'Nom de la séance' }), 'Bras')
 
   await cliquer('Ajouter un exercice')
   await userEvent.type(await screen.findByRole('searchbox'), 'Curl maison')
@@ -40,7 +38,7 @@ it('app vide : créer une séance et un exercice, puis noter la première série
 
   await cliquer('Plus : Séries')
   await waitFor(async () => expect((await base.modeles.toArray())[0]).toMatchObject({ nom: 'Bras', exercices: [{ series: 4 }] }))
-  await cliquer('Fermer')
+  await cliquer('Terminé')
   await cliquer('Commencer Bras')
   await screen.findByRole('heading', { name: 'Bras' })
   await new Promise((ok) => setTimeout(ok, DELAI_ANTI_REBOND))
@@ -66,7 +64,7 @@ it('retirer un exercice d’un modèle s’annule', async () => {
   await waitFor(async () => expect((await base.modeles.get('m'))!.exercices).toHaveLength(1))
 })
 
-it('accueil : le crayon ouvre la séance, et remplacer un exercice garde sa place et sa cible', async () => {
+it('« Modifier » dans la séance ouverte : remplacer un exercice garde sa place et sa cible', async () => {
   await base.exercices.bulkAdd([exercice({ nom: 'Squat' }), exercice({ id: 'saut', nom: 'Saut' }), exercice({ id: 'fente', nom: 'Fente' })])
   const prevu = { series: 4, cibleMin: 5, cibleMax: 6 }
   await base.modeles.add({
@@ -76,7 +74,9 @@ it('accueil : le crayon ouvre la séance, et remplacer un exercice garde sa plac
   })
   const enregistres = async () => (await base.modeles.get('m'))!.exercices
   render(<App base={base} />)
-  await cliquer('Modifier Jambes')
+  expect(screen.queryByRole('button', { name: /^Modifier/ })).toBeNull() // rien de tout cela sur l'accueil
+  await cliquer('Commencer Jambes')
+  await cliquer('Modifier')
   await cliquer(/^A Squat/)
   await cliquer('Remplacer')
   await userEvent.type(await screen.findByRole('searchbox'), 'Fente')
@@ -88,9 +88,79 @@ it('accueil : le crayon ouvre la séance, et remplacer un exercice garde sa plac
   await cliquer('Annuler')
   await waitFor(async () => expect((await enregistres())[0]).toMatchObject({ exerciceId: 'exo', chargeDepart: 40 }))
 
-  await cliquer('Fermer')
+  // La séance ouverte suit le programme.
+  await waitFor(async () => expect((await base.seances.toArray())[0]?.exercices).toEqual(await enregistres()))
+  await cliquer('Terminé')
+  await cliquer('Quitter')
   await bouton('Commencer Jambes')
   expect(await base.seances.count()).toBe(0)
+})
+
+it('changer le nom depuis la séance ouverte vaut aussi pour les prochaines fois', async () => {
+  await base.exercices.add(exercice({ nom: 'Squat' }))
+  await base.modeles.add({
+    id: 'm',
+    nom: 'Jambes',
+    exercices: [{ exerciceId: 'exo', series: 3, cibleMin: 5, cibleMax: 5, serieEnPlus: true }],
+  })
+  render(<App base={base} />)
+  await cliquer('Autres choix')
+  await cliquer('Sans match : +1 série')
+  await cliquer('Commencer Jambes')
+  await cliquer('Modifier')
+  const nom = await screen.findByRole('textbox', { name: 'Nom de la séance' })
+  await userEvent.clear(nom)
+  await userEvent.type(nom, 'Bas du corps')
+  await cliquer('Terminé')
+  await screen.findByRole('heading', { name: 'Bas du corps' })
+  expect(await base.modeles.get('m')).toMatchObject({ nom: 'Bas du corps', exercices: [{ series: 3 }] })
+  // La série en plus de cette semaine reste, sans passer dans le programme.
+  expect((await base.seances.toArray())[0]).toMatchObject({ nom: 'Bas du corps', exercices: [{ series: 4, serieAjoutee: true }] })
+
+  await cliquer('Quitter')
+  await bouton('Commencer Bas du corps')
+})
+
+it('une séance vide se nomme et se remplit sans toucher au programme', async () => {
+  await base.exercices.add(exercice({ nom: 'Squat' }))
+  await base.modeles.add({ id: 'm', nom: 'Jambes', exercices: [{ exerciceId: 'exo', series: 3, cibleMin: 5, cibleMax: 5 }] })
+  const avant = await base.modeles.toArray()
+  render(<App base={base} />)
+  await cliquer('Autres choix')
+  await cliquer('Séance vide')
+  await cliquer('Modifier')
+  await screen.findByText(/Pour cette fois seulement/)
+  expect(screen.queryByRole('button', { name: 'Supprimer du programme' })).toBeNull()
+  const nom = await screen.findByRole('textbox', { name: 'Nom de la séance' })
+  await userEvent.clear(nom)
+  await userEvent.type(nom, 'Vacances')
+  await cliquer('Ajouter un exercice')
+  await cliquer('Squat')
+  await cliquer('Terminé')
+  await screen.findByRole('heading', { name: 'Vacances' })
+  expect(await base.seances.toArray()).toMatchObject([{ nom: 'Vacances', exercices: [{ exerciceId: 'exo' }] }])
+  expect(await base.modeles.toArray()).toEqual(avant)
+})
+
+it('supprimer du programme depuis la séance ouverte ramène à l’accueil, sans séance en cours', async () => {
+  await base.exercices.add(exercice({ nom: 'Squat' }))
+  await base.modeles.add({ id: 'm', nom: 'Jambes', exercices: [{ exerciceId: 'exo', series: 3, cibleMin: 5, cibleMax: 5 }] })
+  render(<App base={base} />)
+  await cliquer('Commencer Jambes')
+  await cliquer('Modifier')
+  await cliquer('Supprimer du programme')
+  await cliquer('Oui, supprimer du programme')
+  await bouton('Créer une séance')
+  expect(await base.modeles.count()).toBe(0)
+  await waitFor(async () => expect(await base.seances.count()).toBe(0))
+})
+
+it('créer une séance puis revenir sans rien remplir ne laisse pas de trace', async () => {
+  render(<App base={base} />)
+  await cliquer('Créer une séance')
+  await cliquer('Terminé')
+  await screen.findByText('Importer mon programme')
+  await waitFor(async () => expect(await base.modeles.count()).toBe(0))
 })
 
 it('bibliothèque : rangée par muscle, un exercice n’entre dans l’app que si on le choisit', async () => {

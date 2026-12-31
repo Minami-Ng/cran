@@ -152,16 +152,15 @@ h3 {
   color: var(--action);
 }
 
-/* Le crayon a la même hauteur que la séance qu'il modifie. */
-.rangee.choix-seance {
-  align-items: stretch;
+.avec-icone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
 }
 
-.rangee.choix-seance > button:not(.etendu) {
-  display: grid;
-  width: 56px;
-  place-items: center;
-  color: var(--discret);
+.avec-icone .icone {
+  color: var(--bleu);
 }
 
 .pile {

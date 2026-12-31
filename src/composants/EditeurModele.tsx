@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import type { BaseCran } from '../base/base'
-import { enregistrerModele, nettoyerModele } from '../base/programme'
+import { NOM_NOUVEAU, enregistrerModele, jamaisRemplie, nettoyerModele } from '../base/programme'
 import type { Exercice, ExercicePrevu, ModeleSeance } from '../modele/types'
 import { ajouter, deplacer, remplacer, reperes } from '../seance/deroulement'
 import { ChoixExercice } from './ChoixExercice'
@@ -11,12 +11,21 @@ import { Suppression } from './Suppression'
 interface Props {
   base: BaseCran
   modele: ModeleSeance
+  /** Où écrire chaque changement. Par défaut : dans le programme. */
+  onEnregistrer?: (modele: ModeleSeance) => Promise<void>
+  /** Faux si la séance ne vient pas du programme : il n'y a alors rien à en supprimer. */
+  duProgramme?: boolean
   onFermer: () => void
+  onSupprimee?: () => void
 }
 
-/** Modifier une séance du programme. Chaque changement est enregistré tout de suite. */
-export function EditeurModele({ base, modele: initial, onFermer }: Props) {
+/** Créer ou modifier une séance : son nom, ses exercices, son échauffement. Chaque changement est enregistré tout de suite. */
+export function EditeurModele(props: Props) {
+  const { base, modele: initial, onFermer, duProgramme = true, onSupprimee = onFermer } = props
+  const { onEnregistrer = (m: ModeleSeance) => enregistrerModele(base, m) } = props
+  const [creation] = useState(() => jamaisRemplie(initial))
   const [modele, setModele] = useState(initial)
+  const [nom, setNom] = useState(initial.nom === NOM_NOUVEAU ? '' : initial.nom)
   const [ouvert, setOuvert] = useState<string | null>(null)
   /** Choix d'un exercice : en ajouter un, ou remplacer celui de ce rang. */
   const [choix, setChoix] = useState<'ajout' | number | null>(null)
@@ -32,7 +41,7 @@ export function EditeurModele({ base, modele: initial, onFermer }: Props) {
     const nouveau = { ...modele, ...modif }
     setModele(nouveau)
     setInfo(null)
-    enregistrerModele(base, nouveau).catch((e) => {
+    onEnregistrer(nouveau).catch((e) => {
       console.error(e)
       setInfo({ texte: "Non enregistré. Ferme l'app et réessaie.", erreur: true })
     })
@@ -72,22 +81,31 @@ export function EditeurModele({ base, modele: initial, onFermer }: Props) {
   }
 
   return (
-    <section className="feuille" role="dialog" aria-label="Modifier une séance">
+    <section className="feuille" role="dialog" aria-label={creation ? 'Nouvelle séance' : 'Modifier la séance'}>
       <header>
-        <h2>Modifier la séance</h2>
+        <h2>{creation ? 'Nouvelle séance' : 'Modifier la séance'}</h2>
         <button
           onClick={async () => {
             await nettoyerModele(base, modele)
             onFermer()
           }}
         >
-          Fermer
+          Terminé
         </button>
       </header>
       <div className="defile pile">
+        {!duProgramme && <p className="discret">Pour cette fois seulement : ton programme ne change pas.</p>}
         <label className="pile serree">
-          <span>Nom</span>
-          <input className="champ" value={modele.nom} onChange={(e) => modifier({ nom: e.target.value })} />
+          <span>Nom de la séance</span>
+          <input
+            className="champ"
+            placeholder="Exemple : Haut du corps"
+            value={nom}
+            onChange={(e) => {
+              setNom(e.target.value)
+              modifier({ nom: e.target.value.trim() || NOM_NOUVEAU })
+            }}
+          />
         </label>
         <div className="pile serree">
           {prevus.map((prevu, i) => {
@@ -134,15 +152,17 @@ export function EditeurModele({ base, modele: initial, onFermer }: Props) {
             onChange={(e) => modifier({ rappel: e.target.value || undefined })}
           />
         </label>
-        <Suppression
-          libelle="Supprimer du programme"
-          question="Supprimer cette séance du programme ? Ce que tu as déjà noté reste dans l'historique."
-          confirmation="Oui, supprimer du programme"
-          onSupprimer={async () => {
-            await base.modeles.delete(modele.id)
-            onFermer()
-          }}
-        />
+        {duProgramme && !creation && (
+          <Suppression
+            libelle="Supprimer du programme"
+            question="Supprimer cette séance du programme ? Ce que tu as déjà noté reste dans l'historique."
+            confirmation="Oui, supprimer du programme"
+            onSupprimer={async () => {
+              await base.modeles.delete(modele.id)
+              onSupprimee()
+            }}
+          />
+        )}
       </div>
       <div className="bas pile">
         {info && (

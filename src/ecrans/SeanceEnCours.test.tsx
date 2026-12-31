@@ -132,7 +132,7 @@ describe('Écran Séance', () => {
 
   it('départ : se tromper de séance ne laisse aucune trace', async () => {
     await ouvrir()
-    await userEvent.click(await bouton('Changer de séance'))
+    await userEvent.click(await bouton('Quitter'))
     await bouton('Commencer Jambes')
     expect(await base.seances.count()).toBe(1)
     expect(screen.queryByRole('status')).toBeNull()
@@ -386,9 +386,19 @@ describe('Accueil', () => {
     await bouton('Commencer Lundi dos')
     expect(screen.queryByRole('button', { name: 'Jambes' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Séance vide' })).toBeNull()
+    await bouton('Créer une séance') // toujours visible
 
     await userEvent.click(await bouton('Autres choix'))
     for (const nom of ['Jambes', 'Jeudi bras', 'Séance vide']) expect(await bouton(nom)).toBeDefined()
+  })
+
+  it('une séance créée un jour déjà prévu se voit tout de suite', async () => {
+    vi.setSystemTime(new Date(2026, 0, 12)) // un lundi
+    render(<App base={base} />)
+    await userEvent.click(await bouton('Créer une séance'))
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Nom de la séance' }), 'Gainage')
+    await userEvent.click(await bouton('Terminé'))
+    await bouton('Gainage')
   })
 
   it('un jour sans séance prévue, toutes les séances restent visibles', async () => {

@@ -34,7 +34,7 @@ const compter = (c: Contenu): Bilan => ({
   references: c.references.length,
 })
 
-export function ImportFichier({ base, libelle, principal }: { base: BaseCran; libelle: string; principal?: boolean }) {
+export function ImportFichier({ base, libelle }: { base: BaseCran; libelle: string }) {
   const [contenu, setContenu] = useState<Contenu | null>(null)
   const [seancesActuelles, setSeancesActuelles] = useState(0)
   const [confirmer, setConfirmer] = useState(false)
@@ -78,7 +78,7 @@ export function ImportFichier({ base, libelle, principal }: { base: BaseCran; li
 
   return (
     <div className="pile">
-      <label className={principal ? 'bouton principal' : 'bouton'}>
+      <label className="bouton">
         {libelle}
         <input
           type="file"

@@ -190,8 +190,13 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 - Dessin : `outils/dash.mjs` (articulations, scènes, icône). `node outils/images.mjs` fabrique les fichiers.
 
 ## Modifier ses séances (31/12/2026)
-- Accueil : un crayon à côté de chaque séance ouvre l'éditeur ; « Créer une séance » est sous « Autres choix ». Le même
-  éditeur reste dans Réglages > « Mes séances ». « Remplacer » garde la place et la cible, pas la charge ni la consigne.
+- L'accueil sert à choisir une séance ou à en créer une, jamais à modifier : pas de crayon à côté des séances. « Créer une
+  séance » y est toujours visible, et en gros bouton orange tant qu'il n'y a aucune séance.
+- On touche une séance, puis « Quitter » (à gauche) ou « Modifier » (à droite), en haut de la page de départ. « Modifier »
+  change le nom, les exercices et l'échauffement, dans le programme et dans la séance ouverte (`modifierSeanceOuverte`).
+- Séance vide, ou « refaire la dernière » si elle diffère du programme : « Modifier » ne vaut que pour cette fois, et l'éditeur
+  le dit.
+- Le même éditeur reste dans Réglages > « Mes séances ». « Remplacer » garde la place et la cible, pas la charge ni la consigne.
 - Pendant la séance, « Liste » puis « ⋯ » : ordre, remplacer, passer, superset, nombre de séries. Cela ne vaut que pour le jour.
 - Page de fin : si la liste diffère du programme, « Séance modifiée » propose « Garder pour la suite » (`src/seance/garder.ts`),
   avec « Annuler ». Un exercice passé reste dans le programme.

@@ -3,7 +3,7 @@ import { useState } from 'react'
 import type { SeanceTerminee } from '../App'
 import type { BaseCran } from '../base/base'
 import { sauvegarder } from '../base/partage'
-import { creerModele } from '../base/programme'
+import { creerModele, jamaisRemplie } from '../base/programme'
 import { derniereSauvegarde, sauvegardeConseillee } from '../base/rappel'
 import { demarrerSeance, retablirSeance, type Depart } from '../base/seances'
 import { dateDuJour, parDate } from '../calculs/dates'
@@ -36,7 +36,7 @@ const aInstaller = () =>
 
 /** Écran d'ouverture quand aucune séance n'est en cours. */
 export function Accueil({ base, terminee, enPause, onReprendre, onDepart }: Props) {
-  const [edition, setEdition] = useState<ModeleSeance | null>(null)
+  const [creation, setCreation] = useState<ModeleSeance | null>(null)
   const [semaineSansMatch, setSemaineSansMatch] = useState(false)
   const [autresChoix, setAutresChoix] = useState(false)
   const [sauvegarde, setSauvegarde] = useState(derniereSauvegarde)
@@ -51,11 +51,9 @@ export function Accueil({ base, terminee, enPause, onReprendre, onDepart }: Prop
       .filter((s) => s.exercices.length > 0)
       .sort(parDate)
       .at(-1)
-    return { modeles: modeles.filter((m) => m.exercices.length > 0), seances, derniere, nombreExercices }
+    return { modeles: modeles.filter((m) => !jamaisRemplie(m)), seances, derniere, nombreExercices }
   }, [base])
   if (!donnees) return <main className="ecran" />
-
-  if (edition) return <EditeurModele base={base} modele={edition} onFermer={() => setEdition(null)} />
 
   const { modeles, seances, derniere, nombreExercices } = donnees
   // Une séance qu'on vient de terminer a pu être supprimée depuis l'historique.
@@ -63,14 +61,39 @@ export function Accueil({ base, terminee, enPause, onReprendre, onDepart }: Prop
   const avecSerieEnPlus = [...modeles, ...(derniere ? [derniere] : [])].some((s) =>
     s.exercices.some((e) => e.serieEnPlus),
   )
-  const creer = async () => setEdition(await creerModele(base))
+  const appVide = nombreExercices === 0 && modeles.length === 0
   const prevues = seancesDuJour(modeles, dateDuJour())
+  if (creation) {
+    return (
+      <EditeurModele
+        base={base}
+        modele={creation}
+        onFermer={async () => {
+          // La nouvelle séance doit se voir, même si une autre est prévue ce jour-là.
+          if (prevues.length > 0 && (await base.modeles.get(creation.id))) setAutresChoix(true)
+          setCreation(null)
+        }}
+      />
+    )
+  }
+  const creer = async () => setCreation(await creerModele(base))
+  // Sans aucune séance, créer devient l'action principale, en gros bouton.
+  const sansSeance = modeles.length === 0
+  const boutonCreer = sansSeance ? (
+    <button className="principal" onClick={creer}>
+      Créer une séance
+    </button>
+  ) : (
+    <button className="avec-icone" onClick={creer}>
+      <Icone nom="plus" taille={20} /> Créer une séance
+    </button>
+  )
   const dash = dashDuJour({
     seances,
     modeles,
     aujourdhui: dateDuJour(),
     vientDeFinir: finie !== undefined,
-    muet: nombreExercices === 0 || enPause !== null || (terminee !== null && !finie),
+    muet: appVide || enPause !== null || (terminee !== null && !finie),
   })
   const proposees = prevues.length > 0 && !autresChoix ? prevues : modeles
 
@@ -152,11 +175,10 @@ export function Accueil({ base, terminee, enPause, onReprendre, onDepart }: Prop
             <p className="discret">Ce que tu notes ici, dans Safari, n'apparaîtra pas dans l'app installée.</p>
           </div>
         )}
-        {nombreExercices === 0 && (
+        {appVide && (
           <p className="discret">
-            Voici Dash, le lièvre qui a perdu contre la tortue. Cette fois, il s'entraîne. Commence par importer ton
-            programme, un fichier .json qui contient tes exercices et tes séances. Tu peux aussi créer ta première séance
-            ici.
+            Voici Dash, le lièvre qui a perdu contre la tortue. Cette fois, il s'entraîne. Toi aussi : crée ta première
+            séance, avec un nom et tes exercices. Si tu as déjà un fichier de programme, importe-le.
           </p>
         )}
         <Dash {...dash} />
@@ -167,10 +189,10 @@ export function Accueil({ base, terminee, enPause, onReprendre, onDepart }: Prop
           <button className="principal" onClick={onReprendre}>
             Reprendre la séance
           </button>
-        ) : nombreExercices === 0 ? (
+        ) : appVide ? (
           <>
-            <button onClick={creer}>Créer une séance</button>
-            <ImportFichier base={base} libelle="Importer mon programme" principal />
+            <ImportFichier base={base} libelle="Importer mon programme" />
+            {boutonCreer}
           </>
         ) : (
           <>
@@ -183,7 +205,7 @@ export function Accueil({ base, terminee, enPause, onReprendre, onDepart }: Prop
                 )}
                 <div className="puces">
                   <button onClick={() => demarrer({ nom: 'Séance libre', exercices: [] })}>Séance vide</button>
-                  <button onClick={creer}>Créer une séance</button>
+                  {!sansSeance && boutonCreer}
                   {avecSerieEnPlus && (
                     <button aria-pressed={semaineSansMatch} onClick={() => setSemaineSansMatch(!semaineSansMatch)}>
                       Sans match : +1 série
@@ -192,38 +214,31 @@ export function Accueil({ base, terminee, enPause, onReprendre, onDepart }: Prop
                 </div>
               </>
             ) : (
-              <button className="lien discret" onClick={() => setAutresChoix(true)}>
-                Autres choix
-              </button>
+              <div className="puces">
+                <button onClick={() => setAutresChoix(true)}>Autres choix</button>
+                {!sansSeance && boutonCreer}
+              </div>
             )}
             {proposees.length > 1 && <h2>{proposees === prevues ? "Aujourd'hui" : 'Choisis ta séance'}</h2>}
             {proposees.map((m) => (
-              <div key={m.id} className="rangee choix-seance">
-                <button
-                  className={proposees.length === 1 ? 'principal etendu' : 'modele etendu'}
-                  onClick={() => demarrer({ ...m, modeleId: m.id })}
-                >
-                  {proposees.length === 1 ? (
-                    <>
-                      <span className="precision">Commencer</span> {m.nom}
-                    </>
-                  ) : (
-                    <>
-                      {m.nom}
-                      <Icone nom="suivant" />
-                    </>
-                  )}
-                </button>
-                <button aria-label={`Modifier ${m.nom}`} onClick={() => setEdition(m)}>
-                  <Icone nom="modifier" />
-                </button>
-              </div>
-            ))}
-            {modeles.length === 0 && !autresChoix && (
-              <button className="principal" onClick={creer}>
-                Créer une séance
+              <button
+                key={m.id}
+                className={proposees.length === 1 ? 'principal' : 'modele'}
+                onClick={() => demarrer({ ...m, modeleId: m.id })}
+              >
+                {proposees.length === 1 ? (
+                  <>
+                    <span className="precision">Commencer</span> {m.nom}
+                  </>
+                ) : (
+                  <>
+                    {m.nom}
+                    <Icone nom="suivant" />
+                  </>
+                )}
               </button>
-            )}
+            ))}
+            {sansSeance && boutonCreer}
           </>
         )}
       </div>
