@@ -88,6 +88,31 @@ h3 {
   flex: none;
 }
 
+/* Prend la place libre, et se fait petite quand il n'y en a pas. */
+.pile.defile > .mascotte {
+  flex: 1 1 0;
+  width: 100%;
+  min-height: 0;
+  max-height: 200px;
+  margin: auto 0;
+  object-fit: contain;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mascotte.contente {
+    animation: souleve 0.5s ease-out;
+  }
+}
+
+@keyframes souleve {
+  from {
+    transform: translateY(24px) scale(0.9);
+  }
+  60% {
+    transform: translateY(-8px) scale(1.03);
+  }
+}
+
 /* Plusieurs séances au choix : boutons plus sobres, tous visibles d'un coup. */
 .modele {
   min-height: 56px;
@@ -205,7 +230,11 @@ button[aria-current='step'] {
   color: var(--discret);
 }
 
-.navigation button:not(.etendu) {
+.navigation .mot {
+  padding: 8px 4px;
+}
+
+.navigation button:not(.etendu, .mot) {
   padding: 0;
   font-size: 1.8rem;
   line-height: 1;
@@ -213,6 +242,91 @@ button[aria-current='step'] {
 
 .navigation button:disabled {
   visibility: hidden;
+}
+
+/* Superset : une carte par exercice. Tout est resserré pour que deux exercices tiennent sans défiler. */
+.carte.exercice {
+  padding: 10px 14px;
+}
+
+.resume {
+  display: block;
+  min-height: 48px;
+  padding: 2px 0;
+  text-decoration: none;
+}
+
+.resume .cible,
+.resume .derniere {
+  display: block;
+  margin: 0;
+  font-size: 1rem;
+}
+
+summary.resume .cible::before {
+  content: '▸ ';
+  color: var(--accent);
+}
+
+details[open] > summary.resume .cible::before {
+  content: '▾ ';
+}
+
+.carte.exercice .compteur {
+  margin-top: 4px;
+}
+
+.carte.exercice .compteur button {
+  height: 52px;
+}
+
+.carte.exercice .compteur label {
+  min-height: 52px;
+}
+
+.duo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.duo .compteur {
+  grid-template-columns: 48px minmax(0, 1fr) 48px;
+  gap: 0;
+}
+
+.duo .valeur {
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+}
+
+.duo .valeur input {
+  font-size: 1.6rem;
+  text-align: center;
+}
+
+.duo .unite {
+  font-size: 0.8rem;
+  line-height: 1;
+}
+
+.centre {
+  text-align: center;
+}
+
+.carte.exercice .series {
+  margin-top: 6px;
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+}
+
+.carte.exercice .series button {
+  padding: 4px 8px;
+}
+
+.en-superset {
+  padding-left: 8px;
+  border-left: 3px solid var(--accent);
 }
 
 .etapes {
@@ -400,8 +514,8 @@ summary {
   font: inherit;
 }
 
-/* iPhone : sans cela, le champ de date déborde et centre son texte. */
-.champ[type='date'] {
+/* iPhone : sans cela, les champs de date et d'heure débordent et centrent leur texte. */
+.champ:is([type='date'], [type='time']) {
   min-width: 0;
   appearance: none;
   -webkit-appearance: none;

@@ -1,5 +1,5 @@
 import { parDate } from '../calculs/dates'
-import type { Cote, DateJour, ExerciceDeSeance, Seance, Serie } from '../modele/types'
+import type { Cote, DateJour, Exercice, ExerciceDeSeance, Seance, Serie } from '../modele/types'
 import { coteEnAttente, parRang } from './deroulement'
 
 export interface Performance {
@@ -36,6 +36,12 @@ export interface Saisie {
   /** Reps ou secondes selon l'exercice. */
   quantite: number
 }
+
+/** Sans lest ou sans aide, la charge vaut 0 : il n'y a rien à demander. */
+export const avecChargeParDefaut = (exercice: Exercice, saisie: Saisie): Saisie =>
+  saisie.charge === undefined && ['poids-du-corps', 'assiste'].includes(exercice.typeCharge)
+    ? { ...saisie, charge: 0 }
+    : saisie
 
 /**
  * Valeurs proposées pour la prochaine série : celles de la série de même rang la dernière fois.

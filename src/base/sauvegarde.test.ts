@@ -60,9 +60,10 @@ describe('Sauvegarde', () => {
 
   it.each([
     ['pas du JSON', 'bonjour', 'pas lisible'],
-    ['autre application', '{"app":"autre"}', 'ne vient pas de Cran'],
+    ['autre application', '{"app":"autre"}', 'ne vient pas de'],
     ['version plus récente', '{"app":"cran","format":99}', 'version plus récente'],
     ['élément incorrect', '{"app":"cran","format":1,"pesees":[{"date":"hier","valeur":70}]}', 'pesees'],
+    ['heure impossible', `{"app":"cran","format":1,"seances":[{"id":"a","date":"${J}","nom":"A","terminee":true,"exercices":[],"heureFin":"25:00"}]}`, 'seances'],
     ['doublon', `{"app":"cran","format":1,"pesees":[{"date":"${J}","valeur":70},{"date":"${J}","valeur":71}]}`, 'doublon'],
   ])('refuse un fichier incorrect : %s', (_nom, texte, message) => {
     expect(() => lireFichier(texte)).toThrow(message)

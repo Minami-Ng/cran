@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import type { BaseCran } from './base/base'
-import { lireEtatSeance } from './base/seances'
+import { lireEtatSeance, type SeanceAbandonnee } from './base/seances'
 import { Accueil } from './ecrans/Accueil'
 import { Historique } from './ecrans/Historique'
 import { Progression } from './ecrans/Progression'
@@ -11,6 +11,8 @@ import { SeanceEnCours } from './ecrans/SeanceEnCours'
 export interface SeanceTerminee {
   id: string
   nombre: number
+  /** Présent si la séance a été abandonnée : permet de changer d'avis. */
+  abandon?: SeanceAbandonnee
 }
 
 const ONGLETS = { seance: 'Séance', progression: 'Progression', historique: 'Historique', reglages: 'Réglages' }
@@ -19,6 +21,8 @@ type Onglet = keyof typeof ONGLETS
 export function App({ base }: { base: BaseCran }) {
   const [onglet, setOnglet] = useState<Onglet>('seance')
   const [terminee, setTerminee] = useState<SeanceTerminee | null>(null)
+  /** Séance laissée en pause pour revenir à l'accueil. Au prochain lancement, elle se rouvre d'elle-même. */
+  const [enPause, setEnPause] = useState<string | null>(null)
   const etat = useLiveQuery(() => lireEtatSeance(base), [base])
 
   return (
@@ -31,10 +35,25 @@ export function App({ base }: { base: BaseCran }) {
         <Historique base={base} />
       ) : etat === undefined ? (
         <main className="ecran" />
-      ) : etat ? (
-        <SeanceEnCours key={etat.seance.id} base={base} etat={etat} onTerminee={setTerminee} />
+      ) : etat && etat.seance.id !== enPause ? (
+        <SeanceEnCours
+          key={etat.seance.id}
+          base={base}
+          etat={etat}
+          onTerminee={setTerminee}
+          onPause={() => {
+            setTerminee(null)
+            setEnPause(etat.seance.id)
+          }}
+        />
       ) : (
-        <Accueil base={base} terminee={terminee} onDepart={() => setTerminee(null)} />
+        <Accueil
+          base={base}
+          terminee={terminee}
+          enPause={etat?.seance ?? null}
+          onReprendre={() => setEnPause(null)}
+          onDepart={() => setTerminee(null)}
+        />
       )}
       <nav className="onglets">
         {(Object.keys(ONGLETS) as Onglet[]).map((nom) => (

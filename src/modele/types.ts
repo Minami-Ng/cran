@@ -3,6 +3,9 @@
 /** Date sans heure, au format AAAA-MM-JJ, dans le fuseau du téléphone. */
 export type DateJour = string
 
+/** Heure du téléphone, au format HH:MM. */
+export type Heure = string
+
 export type TypeCharge =
   | 'barre'
   | 'barre-guidee'
@@ -42,7 +45,7 @@ export interface ExercicePrevu {
   tempo?: string
   consigne?: string
   chargeDepart?: number
-  /** Vrai si l'exercice suivant s'enchaîne sans repos (A1 puis A2). */
+  /** Superset : l'exercice suivant s'enchaîne sans repos (A1 puis A2), sur la même page. */
   enchaineAvecSuivant?: boolean
   /** Vrai si l'exercice gagne une série quand « Semaine sans match » est activé au démarrage. */
   serieEnPlus?: boolean
@@ -77,6 +80,9 @@ export interface Seance {
   /** Échauffement repris du modèle, une étape par ligne. */
   rappel?: string
   echauffementFait?: boolean
+  /** Notées toutes seules au départ et à la fin, corrigibles dans l'historique. */
+  heureDebut?: Heure
+  heureFin?: Heure
   note?: string
   /**
    * Copie du modèle au démarrage : ajouter, passer ou remplacer un exercice pendant la séance
@@ -102,6 +108,8 @@ export interface Serie {
   /** Absent = les deux côtés, ou exercice sans côté. */
   cote?: Cote
   echauffement: boolean
+  /** Moment où la série a été notée pendant la séance, en millisecondes. */
+  faiteLe?: number
   note?: string
 }
 

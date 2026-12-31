@@ -1,6 +1,6 @@
-# Cran
+# Revanche
 
-**Chaque séance, un cran de plus.**
+**Bats ta dernière séance.**
 
 Un carnet de musculation personnel, pensé pour être utilisé d'une main entre deux séries :
 
@@ -16,7 +16,7 @@ L'app : https://minami-ng.github.io/cran/
 ## Installer sur iPhone
 1. Ouvrir l'adresse ci-dessus dans Safari.
 2. Toucher Partager, puis « Sur l'écran d'accueil ».
-3. Ouvrir Cran depuis son icône, une première fois avec du réseau. L'app marche ensuite hors ligne.
+3. Ouvrir Revanche depuis son icône, une première fois avec du réseau. L'app marche ensuite hors ligne.
 
 Supprimer l'icône efface les données : sauvegardez-les d'abord depuis les réglages.
 
@@ -25,7 +25,7 @@ Supprimer l'icône efface les données : sauvegardez-les d'abord depuis les rég
 - Tout est enregistré dans le téléphone, et l'app fonctionne sans réseau.
 - Ce dépôt ne contient que le code et des données fictives.
 - Comme rien n'est envoyé en ligne, la seule sauvegarde est le fichier créé depuis l'app (Réglages, « Sauvegarder mes
-  données »). Cran le rappelle tous les 14 jours, s'il y a eu de nouvelles séances.
+  données »). L'app le rappelle tous les 14 jours, s'il y a eu de nouvelles séances.
 
 ## Analyser ses séances
 Réglages, « Tableau pour Excel ou Python », puis « Exporter en CSV » : un tableau avec une ligne par série, prêt pour Excel et Power BI en français.
@@ -33,7 +33,7 @@ En Python :
 
 ```python
 import pandas as pd
-series = pd.read_csv("cran-export-2026-01-06.csv", sep=";", decimal=",", parse_dates=["date"])
+series = pd.read_csv("revanche-export-2026-01-06.csv", sep=";", decimal=",", parse_dates=["date"])
 ```
 
 `charge_kg` dépend de `type_charge` :
@@ -46,6 +46,8 @@ series = pd.read_csv("cran-export-2026-01-06.csv", sep=";", decimal=",", parse_d
 | Machine ou poulie | valeur affichée |
 | Poids du corps | lest ajouté |
 | Assisté | aide : moins il y en a, mieux c'est |
+
+`heure_debut`, `heure_fin` et `duree_min` concernent la séance entière : elles se répètent sur chacune de ses lignes.
 
 Quand les deux côtés sont notés séparément, `serie` a le même numéro à gauche et à droite.
 

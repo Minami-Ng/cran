@@ -1,7 +1,7 @@
 /** Ordre des exercices pendant une séance. Fonctions pures : aucune ne modifie la liste reçue. */
-import type { Exercice, ExerciceDeSeance, Serie } from '../modele/types'
+import type { Cote, Exercice, ExerciceDeSeance, Serie } from '../modele/types'
 
-/** Regroupe les exercices enchaînés : [[A1, A2], [B], [C]]. */
+/** Regroupe les exercices en superset : [[A1, A2], [B], [C]]. */
 function blocs(exercices: ExerciceDeSeance[]): ExerciceDeSeance[][] {
   const resultat: ExerciceDeSeance[][] = []
   let ouvert = false
@@ -26,6 +26,12 @@ function localiser(liste: ExerciceDeSeance[][], index: number) {
     debut += bloc.length
   }
   throw new RangeError('Exercice hors de la séance.')
+}
+
+/** Page d'un exercice : seul, ou avec les autres exercices de son superset. */
+export function pageDe(exercices: ExerciceDeSeance[], index: number) {
+  const liste = blocs(exercices)
+  return { ...localiser(liste, index), nombre: liste.length }
 }
 
 /** Repères affichés : A1, A2, B, C... */
@@ -63,6 +69,40 @@ export function restantes(exercices: ExerciceDeSeance[], series: Serie[]): numbe
     const faites = parRang(series.filter((s) => s.exerciceId === prevu.exerciceId)).length
     return Math.max(0, prevu.series - faites)
   })
+}
+
+export interface SerieAFaire {
+  index: number
+  /** Numéro de la série : 1, 2, 3... */
+  rang: number
+  cote: Cote | null
+}
+
+/**
+ * Séries à noter au prochain appui, entre deux positions de la liste. Pour un superset : une par exercice,
+ * et seulement les exercices en retard s'ils n'en sont pas tous au même tour. Vide quand tout est fait.
+ */
+export function prochainTour(
+  exercices: ExerciceDeSeance[],
+  series: Serie[],
+  { debut, fin }: { debut: number; fin: number },
+  estSepare: (exerciceId: string) => boolean,
+  enPlus = false,
+): SerieAFaire[] {
+  const aFaire: SerieAFaire[] = []
+  for (let index = debut; index <= fin; index++) {
+    const prevu = exercices[index]!
+    const faites = series.filter((s) => s.exerciceId === prevu.exerciceId)
+    const nombre = parRang(faites).length
+    // Un côté déjà commencé se finit toujours.
+    const enAttente = coteEnAttente(faites)
+    if (enAttente) aFaire.push({ index, rang: nombre, cote: enAttente })
+    else if (!prevu.passe && (nombre < prevu.series || enPlus)) {
+      aFaire.push({ index, rang: nombre + 1, cote: estSepare(prevu.exerciceId) ? 'gauche' : null })
+    }
+  }
+  const tour = Math.min(...aFaire.map((s) => s.rang))
+  return aFaire.filter((s) => s.rang === tour)
 }
 
 /**

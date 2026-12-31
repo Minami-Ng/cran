@@ -8,9 +8,16 @@ Rien ici n'est prévu dans la première version. On y revient quand l'essentiel 
   Il faudra distinguer les deux sur la courbe, sinon elle affichera une fausse progression.
 - Suggérer discrètement une hausse de charge quand les séries deviennent faciles.
 
+## Du point de vue d'un utilisateur à la salle (31/12/2026), par ordre d'utilité
+1. Garder l'écran allumé pendant la séance : ne plus déverrouiller le téléphone à chaque série.
+2. Temps de repos : afficher discrètement le temps écoulé depuis la dernière série, sans alarme.
+3. « À battre » : après chaque série, l'écart avec la dernière fois (+1 rep, +2,5 kg), et en fin de séance la liste des
+   exercices où l'on a fait mieux.
+4. Disques à mettre de chaque côté de la barre pour la charge affichée.
+
 ## Autres idées
 - Suivi de la douleur par exercice.
-- Minuteur de repos et chronomètre pour les exercices en secondes.
+- Chronomètre pour les exercices en secondes.
 - Notifications.
 - Synchronisation entre appareils.
 - Lien avec Apple Santé.

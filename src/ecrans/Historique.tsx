@@ -2,8 +2,10 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import type { BaseCran } from '../base/base'
 import { formaterJour, formaterMois, resumerSeries } from '../calculs/format'
+import { dureeEnMinutes, formaterDuree } from '../calculs/heures'
 import { parExercice, parMois, type SeancePassee } from '../calculs/historique'
 import { useDefilement } from '../composants/defilement'
+import { Mascotte } from '../composants/Mascotte'
 import { avecMajuscule } from '../modele/groupes'
 import type { Exercice } from '../modele/types'
 import { FicheSeance } from './FicheSeance'
@@ -74,7 +76,12 @@ export function Historique({ base }: { base: BaseCran }) {
             ))}
           </section>
         ))}
-        {mois.length === 0 && <p className="discret">Tes séances terminées apparaîtront ici.</p>}
+        {mois.length === 0 && (
+          <>
+            <p className="discret">Tes séances terminées apparaîtront ici.</p>
+            <Mascotte />
+          </>
+        )}
       </div>
     </main>
   )
@@ -89,6 +96,7 @@ interface PropsLigne {
 
 function LigneSeance({ passee: { seance, series }, filtre, onChoix }: PropsLigne) {
   const travail = series.filter((s) => !s.echauffement)
+  const duree = dureeEnMinutes(seance)
   const contenu = series.length
     ? `${pluriel(parExercice(series).length, 'exercice')}, ${pluriel(series.length, 'série')}`
     : 'aucune série'
@@ -100,6 +108,7 @@ function LigneSeance({ passee: { seance, series }, filtre, onChoix }: PropsLigne
         </span>
         <span className="discret petit">
           {avecMajuscule(formaterJour(seance.date))} · {filtre ? seance.nom : contenu}
+          {!filtre && duree !== null && ` · ${formaterDuree(duree)}`}
         </span>
       </span>
     </button>

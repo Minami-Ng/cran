@@ -87,7 +87,7 @@ export function EditeurModele({ base, modele: initial, onFermer }: Props) {
             const exercice = exercices.get(prevu.exerciceId)
             const actif = ouvert === prevu.exerciceId
             return (
-              <div key={prevu.exerciceId} className={actif ? 'carte pile' : undefined}>
+              <div key={prevu.exerciceId} className={[actif && 'carte pile', lettres[i]!.length > 1 && 'en-superset'].filter(Boolean).join(' ')}>
                 <button
                   className="ligne"
                   aria-expanded={actif}
@@ -213,7 +213,7 @@ function DetailPrevu(props: {
             aria-pressed={prevu.enchaineAvecSuivant === true}
             onClick={() => onModifier({ enchaineAvecSuivant: !prevu.enchaineAvecSuivant })}
           >
-            Enchaîner avec le suivant
+            Superset avec le suivant
           </button>
         )}
         <button

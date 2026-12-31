@@ -1,4 +1,4 @@
-# Cran : mémo pour Claude
+# Revanche : mémo pour Claude
 
 Carnet de musculation personnel. Un seul utilisateur, sur iPhone, à la salle, d'une main, parfois sans réseau.
 **L'essentiel : noter une série sans effort et voir si on progresse sur chaque exercice.**
@@ -41,7 +41,9 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 - Adresse prévue : `https://minami-ng.github.io/cran/` (nom de base Vite : `/cran/`).
 
 ## Décisions (29/12/2026)
-- Nom : **Cran**. Signature : « Chaque séance, un cran de plus. »
+- Nom : **Revanche** (31/12/2026), signature : « Bats ta dernière séance. » Écrits dans `src/marque.ts`. L'app s'appelait
+  Cran : l'adresse, la base, les caches et `app: 'cran'` dans les fichiers gardent ce nom, sinon l'app installée perdrait
+  ses données.
 - Rien n'est figé dans le code : exercices et séances se créent et se modifient dans l'app, ou s'importent
   par un fichier JSON privé. Le dépôt ne contient qu'une séance de démonstration fictive.
 - Le type de charge se choisit dans une liste, par exercice ; la convention de saisie s'affiche à côté du champ.
@@ -82,7 +84,7 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 - Une nouvelle version s'installe en silence et s'affiche au lancement suivant, jamais pendant une séance.
 - Le site publié ne peut communiquer avec aucun autre site (politique de sécurité dans `vite.config.ts`).
   Toute bibliothèque qui charge quelque chose ailleurs sera donc bloquée : c'est voulu.
-- Sur iPhone, Safari et l'app installée ont chacun leurs données. Toujours ouvrir Cran depuis son icône.
+- Sur iPhone, Safari et l'app installée ont chacun leurs données. Toujours ouvrir l'app depuis son icône.
   Supprimer l'icône efface les données : exporter avant.
 
 ## Création dans l'app (étape 5)
@@ -132,12 +134,26 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
   mémorisée dans la séance (`echauffementFait`). Elle ne revient pas. Sans texte d'échauffement, pas d'étape.
 - On ne note plus de série d'échauffement. Le champ `echauffement` reste pour les anciennes données : exclu des calculs,
   présent dans le CSV, et une ancienne série peut redevenir normale depuis sa correction.
-- Entre les compteurs et « Valider », aucun bouton. « Noter chaque côté » est dans la liste des exercices.
+- Entre les compteurs et « Valider », aucun bouton. « Noter chaque côté » et « Superset avec le suivant » sont dans la liste
+  des exercices.
 - Consigne, RIR et tempo sont dans le volet « Consignes », ouvert seulement la première fois qu'on fait l'exercice.
 - Accueil : une séance dont le nom commence par le jour (« Lundi dos ») est seule proposée ce jour-là
   (`src/seance/duJour.ts`). Les autres, la séance vide, « refaire la dernière » et « sans match » sont sous
   « Autres choix ».
 - Réglages : l'état de l'appareil ne s'affiche que s'il y a un problème ; l'export CSV est dans un volet.
+
+## Superset, sortie, durée, mascotte (31/12/2026)
+- Superset (A1, A2) : tous ses exercices sur la même page, et un appui note une série de chacun, d'un seul bloc. Un
+  exercice en retard est rattrapé seul (`prochainTour` dans `src/seance/deroulement.ts`). Deux exercices avec charge
+  doivent tenir sans défiler en 402 x 778.
+- « Quitter » est toujours visible en haut de la séance : pause, terminer, ou abandonner. Rien de noté : retour direct à
+  l'accueil. Un abandon s'annule depuis l'accueil, tant qu'une autre séance n'a pas commencé.
+- Une seule séance à la fois. En pause, l'accueil ne propose que de la reprendre ; au lancement suivant, elle se rouvre.
+- Heures de début et de fin (`HH:MM`) notées toutes seules, échauffement compris, corrigibles dans l'historique. Séance
+  terminée plus d'une heure après la dernière série : c'est l'heure de cette série qui compte. Fin plus petite que le
+  début : après minuit.
+- Mascotte : Maousse, l'éléphant qui n'oublie jamais. Seulement aux moments calmes (accueil, fin de séance, pages vides),
+  jamais pendant une série, jamais pour un reproche. Dessin et icônes : `outils/images.mjs`.
 
 ## Exemples de calcul attendus (fictifs)
 | Série | Résultat |
@@ -165,7 +181,7 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 | `npm test` | lance les tests |
 | `npm run build` | fabrique la version à publier dans `dist/` |
 | `npm run preview` | essaie cette version, mode hors ligne compris : http://localhost:4173/cran/ |
-| `python outils/icones.py` | redessine les icônes |
+| `node outils/images.mjs` | redessine la mascotte et les icônes (avec Edge ou Chrome) |
 | `npm run verifier` | contrôle les types puis lance les tests ; à faire avant chaque commit |
 
 ## Où se trouve quoi
@@ -176,6 +192,6 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 | `src/seance/` | séances du jour, ordre des exercices, série proposée, dernière performance, recherche d'exercices |
 | `src/ecrans/`, `src/composants/` | ce qui s'affiche |
 | `exemples/` | programme fictif, qui sert aussi de modèle de fichier à importer |
-| `src/calculs/` | 1RM estimé, poids du corps, points et axes des courbes, évolution, records, historique par mois, textes affichés |
+| `src/calculs/` | 1RM estimé, poids du corps, heures et durées, points et axes des courbes, évolution, records, historique par mois, textes affichés |
 | `src/fictif.ts` | données fictives pour les tests |
 | `donnees-privees/*.test.ts` | tests privés, lancés seulement sur le PC |

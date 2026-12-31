@@ -53,3 +53,12 @@ export async function enregistrerSerie(base: BaseCran, nouvelle: NouvelleSerie):
     return serie
   })
 }
+
+/** Enregistre un tour de superset : toutes ses séries, ou aucune si l'une d'elles pose problème. */
+export async function enregistrerSeries(base: BaseCran, nouvelles: NouvelleSerie[]): Promise<Serie[]> {
+  return base.transaction('rw', base.exercices, base.seances, base.series, async () => {
+    const series: Serie[] = []
+    for (const nouvelle of nouvelles) series.push(await enregistrerSerie(base, nouvelle))
+    return series
+  })
+}

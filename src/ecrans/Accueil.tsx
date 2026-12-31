@@ -5,17 +5,24 @@ import type { BaseCran } from '../base/base'
 import { sauvegarder } from '../base/partage'
 import { creerModele } from '../base/programme'
 import { derniereSauvegarde, sauvegardeConseillee } from '../base/rappel'
-import { demarrerSeance, type Depart } from '../base/seances'
+import { demarrerSeance, retablirSeance, type Depart } from '../base/seances'
 import { dateDuJour, parDate } from '../calculs/dates'
 import { formaterDate } from '../calculs/format'
+import { dureeEnMinutes, formaterDuree, formaterHeure } from '../calculs/heures'
 import { EditeurModele } from '../composants/EditeurModele'
 import { ImportFichier } from '../composants/ImportFichier'
-import type { ModeleSeance } from '../modele/types'
+import { Mascotte } from '../composants/Mascotte'
+import { NOM, SIGNATURE } from '../marque'
+import type { ModeleSeance, Seance } from '../modele/types'
 import { seancesDuJour } from '../seance/duJour'
 
 interface Props {
   base: BaseCran
   terminee: SeanceTerminee | null
+  /** Séance commencée, laissée de côté. */
+  enPause: Seance | null
+  onReprendre: () => void
+  /** Une séance commence ou reprend : l'annonce de la précédente n'a plus lieu d'être. */
   onDepart: () => void
 }
 
@@ -27,7 +34,7 @@ const aInstaller = () =>
   /iPhone|iPad/.test(navigator.userAgent) && !window.matchMedia('(display-mode: standalone)').matches
 
 /** Écran d'ouverture quand aucune séance n'est en cours. */
-export function Accueil({ base, terminee, onDepart }: Props) {
+export function Accueil({ base, terminee, enPause, onReprendre, onDepart }: Props) {
   const [edition, setEdition] = useState<ModeleSeance | null>(null)
   const [semaineSansMatch, setSemaineSansMatch] = useState(false)
   const [autresChoix, setAutresChoix] = useState(false)
@@ -51,7 +58,8 @@ export function Accueil({ base, terminee, onDepart }: Props) {
 
   const { modeles, seances, derniere, nombreExercices } = donnees
   // Une séance qu'on vient de terminer a pu être supprimée depuis l'historique.
-  const annonce = terminee && (terminee.nombre === 0 || seances.some((s) => s.id === terminee.id)) ? terminee : null
+  const finie = seances.find((s) => s.id === terminee?.id)
+  const duree = finie && dureeEnMinutes(finie)
   const avecSerieEnPlus = [...modeles, ...(derniere ? [derniere] : [])].some((s) =>
     s.exercices.some((e) => e.serieEnPlus),
   )
@@ -69,19 +77,51 @@ export function Accueil({ base, terminee, onDepart }: Props) {
   return (
     <main className="ecran accueil">
       <div className="defile pile">
-        <h1>Cran</h1>
-        {annonce && (
+        <div>
+          <h1>{NOM}</h1>
+          <p className="discret">{SIGNATURE}</p>
+        </div>
+        {terminee?.nombre === 0 && (
+          <p className="carte" role="status">
+            Séance vide, non enregistrée.
+          </p>
+        )}
+        {terminee?.abandon && (
           <div className="carte rangee" role="status">
-            <span>
-              {annonce.nombre === 0
-                ? 'Séance vide, non enregistrée.'
-                : `Séance enregistrée : ${annonce.nombre} série${annonce.nombre > 1 ? 's' : ''}.`}
-            </span>
-            {annonce.nombre > 0 && (
-              <button onClick={() => base.seances.update(annonce.id, { terminee: false })}>Reprendre</button>
-            )}
+            <span>Séance abandonnée.</span>
+            <button
+              onClick={async () => {
+                await retablirSeance(base, terminee.abandon!)
+                onDepart()
+              }}
+            >
+              Annuler
+            </button>
           </div>
         )}
+        {terminee && finie && (
+          <div className="carte rangee" role="status">
+            <div className="pile serree">
+              <p>
+                Séance enregistrée : {terminee.nombre} série{terminee.nombre > 1 && 's'}.
+              </p>
+              {duree != null && (
+                <p className="discret">
+                  De {formaterHeure(finie.heureDebut!)} à {formaterHeure(finie.heureFin!)}, soit {formaterDuree(duree)}.
+                </p>
+              )}
+            </div>
+            <button
+              onClick={async () => {
+                await base.seances.update(finie.id, { terminee: false })
+                onDepart()
+              }}
+            >
+              Reprendre
+            </button>
+          </div>
+        )}
+        {enPause && <p className="discret">Séance en pause : {enPause.nom}.</p>}
         {sauvegardeConseillee(seances, sauvegarde) && (
           <div className="carte rangee">
             <span>
@@ -107,21 +147,26 @@ export function Accueil({ base, terminee, onDepart }: Props) {
         )}
         {aInstaller() && (
           <div className="carte pile serree">
-            <h2>Installe d'abord Cran</h2>
+            <h2>Installe d'abord {NOM}</h2>
             <p>Touche Partager, puis « Sur l'écran d'accueil », et ouvre l'app depuis son icône.</p>
             <p className="discret">Ce que tu notes ici, dans Safari, n'apparaîtra pas dans l'app installée.</p>
           </div>
         )}
         {nombreExercices === 0 && (
           <p className="discret">
-            Commence par importer ton programme, un fichier .json qui contient tes exercices et tes séances. Tu peux
+            Voici Maousse : il n'oublie jamais ta dernière séance. Commence par importer ton programme, un fichier .json qui contient tes exercices et tes séances. Tu peux
             aussi créer ta première séance ici.
           </p>
         )}
+        <Mascotte contente={finie !== undefined} />
       </div>
 
       <div className="bas pile">
-        {nombreExercices === 0 ? (
+        {enPause ? (
+          <button className="principal" onClick={onReprendre}>
+            Reprendre la séance
+          </button>
+        ) : nombreExercices === 0 ? (
           <>
             <button onClick={creer}>Créer une séance</button>
             <ImportFichier base={base} libelle="Importer mon programme" principal />

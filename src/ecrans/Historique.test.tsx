@@ -125,6 +125,15 @@ describe('Historique', () => {
     await screen.findByRole('heading', { name: 'Décembre 2025' })
   })
 
+  it('noter ou corriger les heures donne la durée', async () => {
+    await cliquer(/^Jambes/)
+    fireEvent.change(await screen.findByLabelText('Début'), { target: { value: '18:05' } })
+    fireEvent.change(screen.getByLabelText('Fin'), { target: { value: '19:12' } })
+    await screen.findByText(/Mardi 6 janvier 2026 · 1 h 07/)
+    await cliquer('Fermer')
+    await bouton(/^Jambes.*1 exercice, 2 séries · 1 h 07$/)
+  })
+
   it('supprimer une séance : confirmation, puis ses séries partent aussi', async () => {
     await cliquer(/^Jambes/)
     await cliquer('Supprimer cette séance')

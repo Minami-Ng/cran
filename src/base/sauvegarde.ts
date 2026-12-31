@@ -1,3 +1,4 @@
+import { NOM } from '../marque'
 import { TYPES_CHARGE } from '../modele/typesCharge'
 import type { Exercice, ModeleSeance, Pesee, Reference, Seance, Serie } from '../modele/types'
 import { problemeSerie } from '../modele/validation'
@@ -36,6 +37,8 @@ const estPositif = (v: unknown): v is number => typeof v === 'number' && Number.
 const estDate = (v: unknown): boolean =>
   estTexte(v) && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v))
 const estTexteOuAbsent = (v: unknown): boolean => v === undefined || typeof v === 'string'
+const estHeureOuAbsente = (v: unknown): boolean =>
+  v === undefined || (estTexte(v) && /^([01]\d|2[0-3]):[0-5]\d$/.test(v))
 const estPrevu = (v: unknown): boolean =>
   estObjet(v) &&
   estTexte(v.exerciceId) &&
@@ -67,6 +70,8 @@ const CONTROLES: Record<NomTable, (o: Objet) => boolean> = {
     estTexte(o.nom) &&
     estTexteOuAbsent(o.rappel) &&
     estTexteOuAbsent(o.note) &&
+    estHeureOuAbsente(o.heureDebut) &&
+    estHeureOuAbsente(o.heureFin) &&
     typeof o.terminee === 'boolean' &&
     Array.isArray(o.exercices) &&
     o.exercices.every(estPrevu),
@@ -92,11 +97,11 @@ export function lireFichier(texte: string): Contenu {
   try {
     brut = JSON.parse(texte)
   } catch {
-    throw new ErreurFichier("Ce fichier n'est pas lisible. Choisis un fichier .json exporté par Cran.")
+    throw new ErreurFichier(`Ce fichier n'est pas lisible. Choisis un fichier .json exporté par ${NOM}.`)
   }
-  if (!estObjet(brut) || brut.app !== 'cran') throw new ErreurFichier("Ce fichier ne vient pas de Cran.")
+  if (!estObjet(brut) || brut.app !== 'cran') throw new ErreurFichier(`Ce fichier ne vient pas de ${NOM}.`)
   if (typeof brut.format !== 'number' || brut.format > FORMAT) {
-    throw new ErreurFichier("Ce fichier vient d'une version plus récente de Cran. Mets l'app à jour.")
+    throw new ErreurFichier(`Ce fichier vient d'une version plus récente de ${NOM}. Mets l'app à jour.`)
   }
 
   const contenu: Objet = {}

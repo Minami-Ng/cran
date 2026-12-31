@@ -55,6 +55,12 @@ describe('Export CSV', () => {
     expect(lignes.map((l) => [l.serie, l.cote])).toEqual([['1', 'gauche'], ['1', 'droite'], ['2', 'gauche']])
   })
 
+  it('donne les heures et la durée de la séance, vides si elles sont inconnues', () => {
+    const seances = [seance(J, { heureDebut: '18:05', heureFin: '19:12' }), seance('2026-01-08')]
+    const lignes = lire(versCsv({ exercices, seances, series: [serie(J, { reps: 5 }), serie('2026-01-08', { reps: 5 })], pesees: [] }))
+    expect(lignes.map((l) => [l.heure_debut, l.heure_fin, l.duree_min])).toEqual([['18:05', '19:12', '67'], ['', '', '']])
+  })
+
   it('protège les notes qui contiennent un point-virgule, un guillemet ou un retour à la ligne', () => {
     const csv = versCsv({
       exercices,

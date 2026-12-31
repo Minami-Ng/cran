@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { resumerSeries } from '../calculs/format'
 import type { Exercice, Serie } from '../modele/types'
 import { parRang } from '../seance/deroulement'
-import type { Saisie } from '../seance/preremplissage'
+import { avecChargeParDefaut, type Saisie } from '../seance/preremplissage'
 import { SaisieSerie } from './SaisieSerie'
 
 /** Un second appui plus rapide que cela est un rebond du doigt, pas un choix. */
@@ -48,11 +48,7 @@ export function NouvelleSerie(props: {
   onValider: (saisie: Saisie) => void
 }) {
   const { exercice, initiale } = props
-  const chargeZero = exercice.typeCharge === 'poids-du-corps' || exercice.typeCharge === 'assiste'
-  const [saisie, setSaisie] = useState<Saisie>({
-    ...initiale,
-    charge: initiale.charge ?? (chargeZero ? 0 : undefined),
-  })
+  const [saisie, setSaisie] = useState(() => avecChargeParDefaut(exercice, initiale))
 
   return (
     <>

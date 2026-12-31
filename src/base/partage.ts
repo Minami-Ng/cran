@@ -1,8 +1,11 @@
 import { dateDuJour } from '../calculs/dates'
+import { NOM } from '../marque'
 import type { BaseCran } from './base'
 import { exporterCsv } from './exportCsv'
 import { noterSauvegarde } from './rappel'
 import { exporter } from './sauvegarde'
+
+const nomDeFichier = (quoi: string) => `${NOM.toLowerCase()}-${quoi}-${dateDuJour()}`
 
 /**
  * Sur téléphone, ouvre la feuille de partage (Fichiers, Mail...). Sur PC, télécharge le fichier.
@@ -32,12 +35,12 @@ async function remettreFichier(nom: string, contenu: string, type: string): Prom
 /** Sauvegarde complète, à réimporter en cas de besoin. */
 export async function sauvegarder(base: BaseCran): Promise<boolean> {
   const moment = Date.now()
-  const fait = await remettreFichier(`cran-sauvegarde-${dateDuJour()}.json`, await exporter(base), 'application/json')
+  const fait = await remettreFichier(`${nomDeFichier('sauvegarde')}.json`, await exporter(base), 'application/json')
   if (fait) noterSauvegarde(moment)
   return fait
 }
 
-/** Tableau pour Excel, Power BI ou Python. Ce n'est pas une sauvegarde : Cran ne sait pas le relire. */
+/** Tableau pour Excel, Power BI ou Python. Ce n'est pas une sauvegarde : l'app ne sait pas le relire. */
 export async function partagerCsv(base: BaseCran): Promise<boolean> {
-  return remettreFichier(`cran-export-${dateDuJour()}.csv`, await exporterCsv(base), 'text/csv')
+  return remettreFichier(`${nomDeFichier('export')}.csv`, await exporterCsv(base), 'text/csv')
 }

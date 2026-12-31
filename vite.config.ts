@@ -1,6 +1,7 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { NOM } from './src/marque'
 
 /**
  * Interdit à la page publiée de communiquer avec un autre site : même en cas d'erreur dans le code,
@@ -21,11 +22,17 @@ const politiqueDeSecurite: Plugin = {
   ],
 }
 
+const nomDansLaPage: Plugin = {
+  name: 'cran-nom',
+  transformIndexHtml: { order: 'pre', handler: (html) => html.replaceAll('__NOM__', NOM) },
+}
+
 export default defineConfig({
   // Nom du dépôt GitHub : le site est servi sous /cran/.
   base: '/cran/',
   plugins: [
     react(),
+    nomDansLaPage,
     politiqueDeSecurite,
     // Rend l'app installable et la garde en mémoire sur le téléphone, pour l'ouvrir hors ligne.
     VitePWA({
@@ -34,7 +41,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       injectRegister: 'script-defer',
       workbox: {
-        // Préfixe propre à Cran : une autre app partage la même adresse github.io.
+        // Préfixe propre à cette app : une autre app partage la même adresse github.io.
         cacheId: 'cran',
         globPatterns: ['**/*.{html,js,css,png,svg,webmanifest}'],
         skipWaiting: true,
@@ -43,8 +50,8 @@ export default defineConfig({
       },
       manifest: {
         id: '/cran/',
-        name: 'Cran',
-        short_name: 'Cran',
+        name: NOM,
+        short_name: NOM,
         description: 'Carnet de musculation personnel',
         lang: 'fr',
         display: 'standalone',

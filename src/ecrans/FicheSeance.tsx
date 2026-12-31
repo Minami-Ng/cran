@@ -3,8 +3,10 @@ import { enregistrerSerie, type BaseCran } from '../base/base'
 import { corrigerSerie, modifierSeance, supprimerSeance } from '../base/seances'
 import { avecMajuscule } from '../modele/groupes'
 import { formaterDateLongue } from '../calculs/format'
+import { dureeEnMinutes, formaterDuree } from '../calculs/heures'
 import { parExercice } from '../calculs/historique'
 import { ChampDate } from '../composants/ChampDate'
+import { ChampHeure } from '../composants/ChampHeure'
 import { ChoixExercice } from '../composants/ChoixExercice'
 import { CorrectionSerie, DELAI_ANTI_REBOND, GrilleSeries, NouvelleSerie } from '../composants/Series'
 import { Suppression } from '../composants/Suppression'
@@ -48,6 +50,7 @@ export function FicheSeance({ base, seance, exercices, seances, series, onFermer
   const parId = new Map(exercices.map((e) => [e.id, e]))
   const siennes = series.filter((s) => s.seanceId === seance.id)
   const groupes = parExercice(siennes)
+  const duree = dureeEnMinutes(seance)
   const texteSeries = siennes.length > 1 ? ` et ses ${siennes.length} séries` : siennes.length ? ' et sa série' : ''
   // Un exercice qu'on vient de choisir n'a pas encore de série, mais il doit déjà apparaître.
   if (action && !groupes.some((g) => g.exerciceId === action.exerciceId)) {
@@ -173,6 +176,7 @@ export function FicheSeance({ base, seance, exercices, seances, series, onFermer
       <div className="defile pile">
         <p className="discret">
           {avecMajuscule(formaterDateLongue(seance.date))}
+          {duree !== null && ` · ${formaterDuree(duree)}`}
           {groupes.length > 0 && '. Touche une série pour la corriger.'}
         </p>
         {seance.note && <p className="carte note">{seance.note}</p>}
@@ -233,6 +237,10 @@ export function FicheSeance({ base, seance, exercices, seances, series, onFermer
           />
         </label>
         <ChampDate valeur={seance.date} onChange={(date) => modifier({ date })} />
+        <div className="rangee">
+          <ChampHeure nom="Début" valeur={seance.heureDebut} onChange={(heureDebut) => modifier({ heureDebut })} />
+          <ChampHeure nom="Fin" valeur={seance.heureFin} onChange={(heureFin) => modifier({ heureFin })} />
+        </div>
 
         <Suppression
           libelle="Supprimer cette séance"

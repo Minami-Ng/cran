@@ -1,5 +1,6 @@
 import { parDate } from '../calculs/dates'
 import { estimerSerie, peseeLaPlusProche } from '../calculs/estimation'
+import { dureeEnMinutes } from '../calculs/heures'
 import type { Exercice, Pesee, Seance, Serie } from '../modele/types'
 import { TYPES_CHARGE } from '../modele/typesCharge'
 import { parRang } from '../seance/deroulement'
@@ -23,6 +24,9 @@ const COLONNES = [
   'note_serie',
   'note_seance',
   'seance_id',
+  'heure_debut',
+  'heure_fin',
+  'duree_min',
 ] as const
 
 type Valeur = string | number | undefined
@@ -78,6 +82,9 @@ export function versCsv({ exercices, seances, series, pesees }: Donnees): string
         note_serie: serie.note,
         note_seance: seance.note,
         seance_id: seance.id,
+        heure_debut: seance.heureDebut,
+        heure_fin: seance.heureFin,
+        duree_min: dureeEnMinutes(seance) ?? undefined,
       }
       lignes.push(COLONNES.map((c) => cellule(ligne[c])).join(';'))
     }

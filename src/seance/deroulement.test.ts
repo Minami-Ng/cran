@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { exercice, serie } from '../fictif'
 import type { ExerciceDeSeance } from '../modele/types'
 import {
-  ajouter, apresSerie, coteEnAttente, deplacer, exerciceSuivant, indexDeReprise, parRang, remplacer, reperes, restantes,
+  ajouter, apresSerie, coteEnAttente, deplacer, exerciceSuivant, indexDeReprise, pageDe, parRang, prochainTour, remplacer, reperes, restantes,
 } from './deroulement'
 
 const J = '2026-01-06'
@@ -51,6 +51,42 @@ describe('Déroulement de la séance', () => {
     expect(indexDeReprise(SEANCE, [fait('b')])).toBe(2)
     expect(indexDeReprise(SEANCE, [fait('b'), fait('b')])).toBe(3)
     expect(indexDeReprise(SEANCE, [fait('c', { cote: 'gauche' }), ])).toBe(3)
+  })
+})
+
+describe('Superset sur une seule page', () => {
+  const page = pageDe(SEANCE, 1)
+  const tour = (series: ReturnType<typeof fait>[], { separe = false, enPlus = false, liste = SEANCE, ou = page } = {}) =>
+    prochainTour(liste, series, ou, () => separe, enPlus).map((s) => [liste[s.index]!.exerciceId, s.rang, s.cote])
+
+  it('une page par bloc', () => {
+    expect(page).toEqual({ rang: 0, debut: 0, fin: 1, nombre: 3 })
+    expect(pageDe(SEANCE, 3)).toEqual({ rang: 2, debut: 3, fin: 3, nombre: 3 })
+  })
+
+  it('un tour note une série de chaque exercice, jusqu’à la fin', () => {
+    expect(tour([])).toEqual([['a1', 1, null], ['a2', 1, null]])
+    const complet = [fait('a1'), fait('a2'), fait('a1'), fait('a2')]
+    expect(tour(complet.slice(0, 2))).toEqual([['a1', 2, null], ['a2', 2, null]])
+    expect(tour(complet)).toEqual([])
+    expect(tour(complet, { enPlus: true })).toEqual([['a1', 3, null], ['a2', 3, null]])
+  })
+
+  it('un exercice en retard est rattrapé seul', () => {
+    expect(tour([fait('a1')])).toEqual([['a2', 1, null]])
+  })
+
+  it('un exercice passé, ou prévu avec moins de séries, laisse l’autre continuer', () => {
+    expect(tour([], { liste: SEANCE.with(0, { ...SEANCE[0]!, passe: true }) })).toEqual([['a2', 1, null]])
+    const inegal = SEANCE.with(1, prevu('a2', 1))
+    expect(tour([fait('a1'), fait('a2')], { liste: inegal })).toEqual([['a1', 2, null]])
+  })
+
+  it('côtés séparés : la gauche, puis la droite avant le tour suivant', () => {
+    const seul = pageDe(SEANCE, 2)
+    expect(tour([], { separe: true, ou: seul })).toEqual([['b', 1, 'gauche']])
+    expect(tour([fait('b', { cote: 'gauche' })], { ou: seul })).toEqual([['b', 1, 'droite']])
+    expect(tour([fait('a1', { cote: 'gauche' }), fait('a2')])).toEqual([['a1', 1, 'droite']])
   })
 })
 

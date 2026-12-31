@@ -6,12 +6,15 @@ interface Props {
   seance: Seance
   exercices: Map<string, Exercice>
   reste: number[]
-  index: number
+  /** Exercices affichés en ce moment : un seul, ou un superset. */
+  page: { debut: number; fin: number }
   onAller: (index: number) => void
   onFermer: () => void
   onDeplacer: (index: number, sens: -1 | 1) => void
   onPasser: (index: number) => void
   onRemplacer: (index: number) => void
+  /** Crée ou défait un superset avec l'exercice suivant. */
+  onEnchainer: (index: number) => void
   /** Vrai si l'exercice se note un côté après l'autre. */
   estSepare: (exerciceId: string) => boolean
   onSeparer: (exerciceId: string) => void
@@ -22,7 +25,7 @@ interface Props {
 
 /** Vue d'ensemble de la séance : aller à un exercice, changer l'ordre, passer, remplacer, terminer. */
 export function ListeExercices(props: Props) {
-  const { seance, exercices, reste } = props
+  const { seance, exercices, reste, page } = props
   const [ouvert, setOuvert] = useState<string | null>(null)
   const [note, setNote] = useState(seance.note ?? '')
   const lettres = reperes(seance.exercices)
@@ -38,11 +41,11 @@ export function ListeExercices(props: Props) {
           const nom = exercices.get(prevu.exerciceId)?.nom ?? prevu.exerciceId
           const etat = prevu.passe ? 'passé' : reste[i] === 0 ? 'fait' : `reste ${reste[i]}`
           return (
-            <div key={prevu.exerciceId}>
+            <div key={prevu.exerciceId} className={lettres[i]!.length > 1 ? 'en-superset' : undefined}>
               <div className="rangee">
                 <button
                   className="ligne etendu"
-                  aria-current={i === props.index ? 'step' : undefined}
+                  aria-current={i >= page.debut && i <= page.fin ? 'step' : undefined}
                   onClick={() => props.onAller(i)}
                 >
                   <span>
@@ -64,6 +67,11 @@ export function ListeExercices(props: Props) {
                   <button onClick={() => props.onDeplacer(i, 1)}>Descendre</button>
                   <button onClick={() => props.onRemplacer(i)}>Remplacer</button>
                   <button onClick={() => props.onPasser(i)}>{prevu.passe ? 'Reprendre' : 'Passer'}</button>
+                  {i < seance.exercices.length - 1 && (
+                    <button aria-pressed={prevu.enchaineAvecSuivant === true} onClick={() => props.onEnchainer(i)}>
+                      Superset avec le suivant
+                    </button>
+                  )}
                   {exercices.get(prevu.exerciceId)?.parCote && (
                     <button
                       aria-pressed={props.estSepare(prevu.exerciceId)}

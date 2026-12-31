@@ -1,29 +1,31 @@
 import { useRef, useState } from 'react'
 import type { SeanceTerminee } from '../App'
-import { enregistrerSerie, type BaseCran } from '../base/base'
-import { corrigerSerie, terminerSeance, type EtatSeance } from '../base/seances'
+import { enregistrerSeries, type BaseCran } from '../base/base'
+import { abandonnerSeance, corrigerSerie, terminerSeance, type EtatSeance } from '../base/seances'
 import { dateDuJour } from '../calculs/dates'
 import { formaterDate, resumerSeries } from '../calculs/format'
 import { estNouveauRecord } from '../calculs/records'
 import { ChoixExercice } from '../composants/ChoixExercice'
 import { Echauffement } from '../composants/Echauffement'
+import { ExerciceDuJour } from '../composants/ExerciceDuJour'
 import { ListeExercices } from '../composants/ListeExercices'
-import { CorrectionSerie, DELAI_ANTI_REBOND, GrilleSeries, NouvelleSerie } from '../composants/Series'
+import { Quitter } from '../composants/Quitter'
+import { SaisieSerie } from '../composants/SaisieSerie'
+import { CorrectionSerie, DELAI_ANTI_REBOND } from '../composants/Series'
 import type { Exercice, ExerciceDeSeance, Serie } from '../modele/types'
 import { chargeObligatoire } from '../modele/validation'
 import {
   ajouter,
-  apresSerie,
-  coteEnAttente,
   deplacer,
   exerciceSuivant,
   indexDeReprise,
-  parRang,
+  pageDe,
+  prochainTour,
   remplacer,
   reperes,
   restantes,
 } from '../seance/deroulement'
-import { dernierePerformance, preremplir, type Saisie } from '../seance/preremplissage'
+import { avecChargeParDefaut, dernierePerformance, preremplir, type Saisie } from '../seance/preremplissage'
 
 interface Info {
   texte: string
@@ -31,15 +33,17 @@ interface Info {
   annuler?: () => Promise<unknown>
 }
 
-type Feuille = { type: 'liste' } | { type: 'ajouter' } | { type: 'remplacer'; index: number }
+type Feuille = { type: 'liste' } | { type: 'quitter' } | { type: 'ajouter' } | { type: 'remplacer'; index: number }
 
 interface Props {
   base: BaseCran
   etat: EtatSeance
   onTerminee: (terminee: SeanceTerminee) => void
+  /** Revenir à l'accueil sans terminer. */
+  onPause: () => void
 }
 
-export function SeanceEnCours({ base, etat, onTerminee }: Props) {
+export function SeanceEnCours({ base, etat, onTerminee, onPause }: Props) {
   const { seance, exercices, seances, series } = etat
   const prevus = seance.exercices
   const duJour = series.filter((s) => s.seanceId === seance.id)
@@ -48,6 +52,8 @@ export function SeanceEnCours({ base, etat, onTerminee }: Props) {
   /** Série en cours de correction, telle qu'elle était avant. */
   const [correction, setCorrection] = useState<Serie | null>(null)
   const [enPlus, setEnPlus] = useState(false)
+  /** Valeurs changées avec les compteurs, par série à noter. Sans changement, on garde les valeurs proposées. */
+  const [saisies, setSaisies] = useState<Record<string, Saisie>>({})
   const [separes, setSepares] = useState<Record<string, boolean>>({})
   const [feuille, setFeuille] = useState<Feuille | null>(null)
   const [info, setInfo] = useState<Info | null>(null)
@@ -95,6 +101,12 @@ export function SeanceEnCours({ base, etat, onTerminee }: Props) {
     onTerminee({ id: seance.id, nombre: await terminerSeance(base, seance.id) })
   }
 
+  /** Rien de noté : rien à garder, on revient directement au choix de la séance. */
+  function quitter() {
+    if (duJour.length > 0) setFeuille({ type: 'quitter' })
+    else void executer(async () => void (await terminerSeance(base, seance.id)))
+  }
+
   async function choisirExercice(nouveau: Exercice) {
     if (prevus.some((e) => e.exerciceId === nouveau.id)) {
       allerA(prevus.findIndex((e) => e.exerciceId === nouveau.id))
@@ -120,13 +132,11 @@ export function SeanceEnCours({ base, etat, onTerminee }: Props) {
         seance={seance.nom}
         etapes={seance.rappel}
         onFait={principal(async () => void (await base.seances.update(seance.id, { echauffementFait: true })))}
-        // Sans aucune série, terminer la séance l'efface : on revient au choix.
-        onChanger={() => executer(async () => void (await terminerSeance(base, seance.id)))}
+        onChanger={quitter}
       />
     )
   }
 
-  const enAttente = exercice ? coteEnAttente(duJour.filter((s) => s.exerciceId === exercice.id)) : null
   /** Vrai si l'exercice se note un côté après l'autre : choisi aujourd'hui, sinon comme la dernière fois. */
   const estSepare = (id: string) =>
     exercices.get(id)?.parCote === true &&
@@ -134,13 +144,30 @@ export function SeanceEnCours({ base, etat, onTerminee }: Props) {
       dernierePerformance(id, seances, series, seance)?.series.some((s) => s.cote) ??
       false)
 
+  if (feuille?.type === 'quitter') {
+    return (
+      <Quitter
+        seance={seance.nom}
+        nombre={duJour.length}
+        onContinuer={() => setFeuille(null)}
+        onPause={onPause}
+        onTerminer={() => executer(terminer)}
+        onAbandonner={() =>
+          executer(async () => {
+            const abandon = await abandonnerSeance(base, seance)
+            onTerminee({ id: seance.id, nombre: duJour.length, abandon })
+          })
+        }
+      />
+    )
+  }
   if (feuille?.type === 'liste') {
     return (
       <ListeExercices
         seance={seance}
         exercices={exercices}
         reste={reste}
-        index={index}
+        page={pageDe(prevus, index)}
         onAller={allerA}
         onFermer={() => setFeuille(null)}
         onDeplacer={(i, sens) => executer(() => changerListe(deplacer(prevus, i, sens), 'Ordre modifié'))}
@@ -148,6 +175,13 @@ export function SeanceEnCours({ base, etat, onTerminee }: Props) {
           executer(async () => {
             const passe = !prevus[i]!.passe
             await changerListe(prevus.with(i, { ...prevus[i]!, passe }), passe ? 'Exercice passé' : 'Exercice repris')
+          })
+        }
+        onEnchainer={(i) =>
+          executer(() => {
+            const enchaineAvecSuivant = !prevus[i]!.enchaineAvecSuivant
+            const liste = prevus.with(i, { ...prevus[i]!, enchaineAvecSuivant })
+            return changerListe(liste, enchaineAvecSuivant ? 'Superset créé' : 'Superset séparé')
           })
         }
         onRemplacer={(i) => setFeuille({ type: 'remplacer', index: i })}
@@ -178,7 +212,7 @@ export function SeanceEnCours({ base, etat, onTerminee }: Props) {
           <p className="discret">Aucun exercice pour l'instant.</p>
         </div>
         <div className="bas pile">
-          <button onClick={() => executer(terminer)}>Annuler la séance</button>
+          <button onClick={quitter}>Quitter</button>
           <button className="principal" onClick={() => setFeuille({ type: 'ajouter' })}>
             Ajouter un exercice
           </button>
@@ -187,44 +221,82 @@ export function SeanceEnCours({ base, etat, onTerminee }: Props) {
     )
   }
 
-  const faites = duJour.filter((s) => s.exerciceId === exercice.id).sort((a, b) => a.ordre - b.ordre)
-  const derniere = dernierePerformance(exercice.id, seances, series, seance)
   const lettres = reperes(prevus)
-  const repere = lettres[index]!
+  const page = pageDe(prevus, index)
+  const superset = page.fin > page.debut
+  const membres = prevus.slice(page.debut, page.fin + 1).map((membre, i) => ({
+    index: page.debut + i,
+    prevu: membre,
+    exercice: exercices.get(membre.exerciceId)!,
+    derniere: dernierePerformance(membre.exerciceId, seances, series, seance),
+    faites: duJour.filter((s) => s.exerciceId === membre.exerciceId).sort((a, b) => a.ordre - b.ordre),
+  }))
+  /** Ce que le gros bouton va noter : une série, ou une par exercice du superset. */
+  const aFaire = prochainTour(prevus, duJour, page, estSepare, enPlus).map(({ index: i, rang, cote }) => {
+    const membre = membres[i - page.debut]!
+    const proposee = avecChargeParDefaut(
+      membre.exercice,
+      preremplir(membre.prevu, membre.derniere?.series ?? [], membre.faites, cote),
+    )
+    const cle = [membre.exercice.id, membre.faites.length, cote, proposee.charge, proposee.quantite].join('|')
+    return { ...membre, rang, cote, cle, saisie: saisies[cle] ?? proposee }
+  })
+  const suivant = exerciceSuivant(reste, page.fin)
 
-  // Un côté déjà commencé se finit toujours.
-  const cote = enAttente ?? (estSepare(exercice.id) ? 'gauche' : null)
-  const rang = parRang(faites).length + (enAttente ? 0 : 1)
-  const fini = reste[index] === 0 && !enAttente && !enPlus
-  const suivant = exerciceSuivant(reste, index)
+  function compteurs({ exercice: e, cle, cote, saisie }: (typeof aFaire)[number]) {
+    return (
+      <SaisieSerie
+        // Une nouvelle clé remet les compteurs aux valeurs proposées pour la série suivante.
+        key={cle}
+        exercice={e}
+        cote={cote}
+        compact={superset}
+        saisie={saisie}
+        onChange={(nouvelle) => {
+          setSaisies({ ...saisies, [cle]: nouvelle })
+          if (info?.erreur) setInfo(null)
+        }}
+      />
+    )
+  }
 
-  async function valider(saisie: Saisie) {
+  async function valider() {
     if (!exercice) return
-    if (chargeObligatoire(exercice) && saisie.charge === undefined) {
-      setInfo({ texte: "Indique d'abord la charge.", erreur: true })
+    const incomplete = aFaire.find((s) => chargeObligatoire(s.exercice) && s.saisie.charge === undefined)
+    if (incomplete) {
+      const precision = superset ? ` : ${incomplete.exercice.nom}` : '.'
+      setInfo({ texte: `Indique d'abord la charge${precision}`, erreur: true })
       return
     }
-    const serie = await enregistrerSerie(base, {
-      seanceId: seance.id,
-      exerciceId: exercice.id,
-      ...(saisie.charge !== undefined && { charge: saisie.charge }),
-      [exercice.mesure]: saisie.quantite,
-      ...(cote && { cote }),
-      echauffement: false,
-    })
-    const apres = [...duJour, serie]
-    const resteEnsuite = restantes(prevus, apres)
-    const coteRestant = coteEnAttente(apres.filter((s) => s.exerciceId === exercice.id))
-    const prochain = coteRestant ? index : apresSerie(prevus, resteEnsuite, index)
-    setCourantId(prevus[prochain]!.exerciceId)
+    const faiteLe = Date.now()
+    const notees = await enregistrerSeries(
+      base,
+      aFaire.map(({ exercice: e, cote, saisie }) => ({
+        seanceId: seance.id,
+        exerciceId: e.id,
+        ...(saisie.charge !== undefined && { charge: saisie.charge }),
+        [e.mesure]: saisie.quantite,
+        ...(cote && { cote }),
+        echauffement: false,
+        faiteLe,
+      })),
+    )
+    setCourantId(exercice.id)
     setEnPlus(false)
 
-    const nom = `${repere}, série ${rang} enregistrée`
-    const record = estNouveauRecord(exercice, serie, series)
+    const records = notees.flatMap((serie, i) => {
+      const e = aFaire[i]!.exercice
+      if (!estNouveauRecord(e, serie, series)) return []
+      return `Record : ${superset ? `${e.nom}, ` : ''}${resumerSeries(e, [serie])}`
+    })
+    const { rang } = aFaire[0]!
     setInfo({
-      texte: record ? `${nom}. Record : ${resumerSeries(exercice, [serie])}` : nom,
+      texte: [
+        superset ? `${lettres[index]![0]}, tour ${rang} enregistré` : `${lettres[index]}, série ${rang} enregistrée`,
+        ...records,
+      ].join('. '),
       annuler: async () => {
-        await base.series.delete(serie.id)
+        await base.series.bulkDelete(notees.map((s) => s.id))
         setCourantId(exercice.id)
       },
     })
@@ -242,102 +314,102 @@ export function SeanceEnCours({ base, etat, onTerminee }: Props) {
     setInfo({ texte: 'Série supprimée', annuler: () => base.series.put(serie) })
   }
 
-  const aCorriger = correction && faites.find((s) => s.id === correction.id)
+  const aCorriger = correction && duJour.find((s) => s.id === correction.id)
+  const passes = membres.every((m) => m.prevu.passe)
   let panneau
   if (aCorriger) {
     panneau = (
       <CorrectionSerie
         key={aCorriger.id}
-        exercice={exercice}
+        exercice={exercices.get(aCorriger.exerciceId)!}
         serie={aCorriger}
         onModifier={(corrigee) => executer(() => corriger(corrigee))}
         onSupprimer={() => executer(() => supprimer(aCorriger))}
         onFini={principal(() => setCorrection(null))}
       />
     )
-  } else if (fini) {
+  } else if (aFaire.length === 0) {
+    const reprendre = () =>
+      changerListe(
+        prevus.map((e, i) => (i >= page.debut && i <= page.fin ? { ...e, passe: false } : e)),
+        'Exercice repris',
+      )
     panneau = (
       <>
-        <button
-          onClick={() =>
-            prevu.passe
-              ? executer(() => changerListe(prevus.with(index, { ...prevu, passe: false }), 'Exercice repris'))
-              : setEnPlus(true)
-          }
-        >
-          {prevu.passe ? 'Le faire quand même' : 'Faire une série de plus'}
+        <button onClick={() => (passes ? executer(reprendre) : setEnPlus(true))}>
+          {passes ? 'Le faire quand même' : superset ? 'Faire un tour de plus' : 'Faire une série de plus'}
         </button>
-        <button
-          className="principal"
-          onClick={principal(suivant === null ? terminer : () => allerA(suivant))}
-        >
+        <button className="principal" onClick={principal(suivant === null ? terminer : () => allerA(suivant))}>
           {suivant === null ? 'Terminer la séance' : 'Exercice suivant'}
         </button>
       </>
     )
   } else {
-    const initiale = preremplir(prevu, derniere?.series ?? [], faites, cote)
+    const { rang, cote } = aFaire[0]!
     panneau = (
-      <NouvelleSerie
-        // Une nouvelle clé remet les compteurs aux valeurs proposées pour la série suivante.
-        key={[exercice.id, faites.length, cote, initiale.charge, initiale.quantite].join('|')}
-        exercice={exercice}
-        initiale={initiale}
-        libelle={`Valider la série ${rang}${cote ? `, ${cote}` : ''}`}
-        onModifier={() => info?.erreur && setInfo(null)}
-        onValider={(saisie) => principal(() => valider(saisie))()}
-      />
+      <>
+        {!superset && compteurs(aFaire[0]!)}
+        <button className="principal" onClick={principal(valider)}>
+          {superset
+            ? `Valider le tour ${rang}${aFaire.every((s) => s.cote) ? `, ${cote}` : ''}`
+            : `Valider la série ${rang}${cote ? `, ${cote}` : ''}`}
+        </button>
+      </>
     )
   }
 
   return (
     <main className="ecran">
       <header className="rangee navigation">
-        <button aria-label="Exercice précédent" disabled={index === 0} onClick={() => allerA(index - 1)}>
+        <button className="mot" onClick={quitter}>
+          Quitter
+        </button>
+        <button aria-label="Exercice précédent" disabled={page.debut === 0} onClick={() => allerA(page.debut - 1)}>
           ‹
         </button>
         <button className="etendu" onClick={() => setFeuille({ type: 'liste' })}>
-          {repere} · {index + 1} sur {prevus.length} · Liste
+          {page.rang + 1} sur {page.nombre} · Liste
         </button>
         <button
           aria-label="Exercice suivant"
-          disabled={index === prevus.length - 1}
-          onClick={() => allerA(index + 1)}
+          disabled={page.fin === prevus.length - 1}
+          onClick={() => allerA(page.fin + 1)}
         >
           ›
         </button>
       </header>
 
-      <div className="defile">
+      <div className={superset ? 'defile pile' : 'defile'}>
         {seance.date !== dateDuJour() && (
           <div className="carte rangee">
             <span>Séance commencée le {formaterDate(seance.date, dateDuJour())}.</span>
             <button onClick={() => executer(terminer)}>Terminer</button>
           </div>
         )}
-        <h1>{exercice.nom}</h1>
-        <p className="cible">{texteCible(exercice, prevu)}</p>
-        <p className="derniere">
-          {derniere
-            ? `${formaterDate(derniere.date, dateDuJour())} : ${resumerSeries(exercice, derniere.series)}`
-            : 'Première fois avec cet exercice'}
-        </p>
-        {prevu.enchaineAvecSuivant && prevus[index + 1] && (
-          <p className="discret">
-            Enchaîne avec {lettres[index + 1]} : {exercices.get(prevus[index + 1]!.exerciceId)?.nom}
-          </p>
+        {superset && membres.every((m) => m.faites.length === 0) && (
+          <p className="discret">Superset : enchaîne les exercices, puis valide le tour.</p>
         )}
-        <Consignes key={exercice.id} prevu={prevu} ouvert={!derniere && faites.length === 0} />
-        {prevu.passe && <p className="discret">Exercice passé aujourd'hui.</p>}
-        <GrilleSeries
-          exercice={exercice}
-          series={faites}
-          selection={aCorriger?.id}
-          onChoisir={(serie) => {
-            setCorrection(serie.id === correction?.id ? null : serie)
-            setInfo(null)
-          }}
-        />
+        {membres.map((membre) => {
+          const saisie = aFaire.find((s) => s.index === membre.index)
+          return (
+            <ExerciceDuJour
+              key={membre.exercice.id}
+              exercice={membre.exercice}
+              prevu={membre.prevu}
+              derniere={membre.derniere}
+              faites={membre.faites}
+              aujourdhui={dateDuJour()}
+              repere={superset ? lettres[membre.index] : undefined}
+              selection={aCorriger?.id}
+              onChoisir={(serie) => {
+                setCorrection(serie.id === correction?.id ? null : serie)
+                setInfo(null)
+              }}
+            >
+              {superset && !aCorriger && saisie && compteurs(saisie)}
+            </ExerciceDuJour>
+          )
+        })}
       </div>
 
       <div className="bas pile">
@@ -362,37 +434,5 @@ export function SeanceEnCours({ base, etat, onTerminee }: Props) {
         {panneau}
       </div>
     </main>
-  )
-}
-
-/** Exemple : « 3 séries de 3 à 5 reps · RIR 2 · tempo 3-1-1-0 ». */
-function texteCible(exercice: Exercice, prevu: ExerciceDeSeance): string {
-  const { series, cibleMin, cibleMax, effort, tempo } = prevu
-  const quantite = cibleMin === cibleMax ? `${cibleMin}` : `${cibleMin} à ${cibleMax}`
-  const unite = exercice.mesure === 'reps' ? 'reps' : 's'
-  const cible = `${series} série${series > 1 ? 's' : ''} de ${quantite} ${unite}${exercice.parCote ? ' par côté' : ''}`
-  return [cible, effort, tempo && `tempo ${tempo}`].filter(Boolean).join(' · ')
-}
-
-/** Consigne, RIR et tempo. Ouvert tant qu'on découvre l'exercice, à un appui ensuite. */
-function Consignes({ prevu: { effort, tempo, consigne }, ouvert }: { prevu: ExerciceDeSeance; ouvert: boolean }) {
-  const phases = tempo?.match(/^(\d+)-(\d+)-(\d+)-(\d+)$/)
-  const rir = effort?.match(/^RIR (\d)$/)
-  if (!consigne && !phases && !rir) return null
-
-  return (
-    <details className="discret" open={ouvert}>
-      <summary>Consignes</summary>
-      <div className="pile serree">
-        {consigne && <p>{consigne}</p>}
-        {rir && <p>RIR {rir[1]} : arrête-toi quand tu pourrais encore faire {rir[1]} reps, pas plus.</p>}
-        {phases && (
-          <p>
-            Tempo : {phases[1]} s de descente, {phases[2]} s de pause en bas, {phases[3]} s de montée, {phases[4]} s de
-            pause en haut.
-          </p>
-        )}
-      </div>
-    </details>
   )
 }
