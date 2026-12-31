@@ -8,6 +8,9 @@ Un carnet d'entraînement pour athlète, avec ses propres exercices, pensé pour
 - voir sa dernière performance sans la chercher ;
 - savoir clairement si l'on progresse sur un exercice.
 
+Une bibliothèque d'une centaine d'exercices courants, rangés par muscle, permet de commencer tout de suite. On peut aussi
+créer les siens.
+
 ## État du projet
 La première version est complète : séances, progression, historique et réglages.
 
@@ -47,7 +50,8 @@ series = pd.read_csv("hoplete-export-2026-01-06.csv", sep=";", decimal=",", pars
 | Poids du corps | lest ajouté |
 | Assisté | aide : moins il y en a, mieux c'est |
 
-`heure_debut`, `heure_fin` et `duree_min` concernent la séance entière : elles se répètent sur chacune de ses lignes.
+`heure_debut`, `heure_fin` et `duree_min` concernent la séance entière : elles se répètent sur chacune de ses lignes,
+et restent vides si les heures n'ont pas été choisies.
 
 Quand les deux côtés sont notés séparément, `serie` a le même numéro à gauche et à droite.
 

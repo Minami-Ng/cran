@@ -22,6 +22,3 @@ export function formaterDuree(minutes: number): string {
   const heures = Math.floor(minutes / 60)
   return heures === 0 ? `${minutes} min` : `${heures} h ${String(minutes % 60).padStart(2, '0')}`
 }
-
-/** « 18 h 05 ». */
-export const formaterHeure = (heure: Heure): string => heure.replace(':', ' h ')

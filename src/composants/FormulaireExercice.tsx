@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import type { BaseCran } from '../base/base'
 import { enregistrerExercice, supprimerExercice, usageExercice } from '../base/programme'
-import { GROUPES, avecMajuscule } from '../modele/groupes'
+import { GROUPES, avecMajuscule, groupesDe } from '../modele/groupes'
 import type { Exercice, TypeCharge } from '../modele/types'
 import { TYPES_CHARGE } from '../modele/typesCharge'
 import { Compteur } from './Compteur'
@@ -12,12 +12,14 @@ interface Props {
   /** Absent pour une création. */
   exercice?: Exercice
   nomInitial?: string
+  /** L'exercice vient de la bibliothèque et n'est pas encore dans mes exercices. */
+  nouveau?: boolean
   onEnregistre: (exercice: Exercice) => void
   onFermer: () => void
 }
 
 /** Créer ou modifier un exercice. Seul le nom est obligatoire. */
-export function FormulaireExercice({ base, exercice, nomInitial = '', onEnregistre, onFermer }: Props) {
+export function FormulaireExercice({ base, exercice, nomInitial = '', nouveau, onEnregistre, onFermer }: Props) {
   const [saisie, setSaisie] = useState<Exercice>(
     exercice ?? {
       id: crypto.randomUUID(),
@@ -47,12 +49,24 @@ export function FormulaireExercice({ base, exercice, nomInitial = '', onEnregist
     }
   }
 
-  const groupes = saisie.groupe && !GROUPES.includes(saisie.groupe) ? [saisie.groupe, ...GROUPES] : GROUPES
+  const titre = nouveau ? "Ajouter l'exercice" : exercice ? "Modifier l'exercice" : 'Créer un exercice'
+  const choisis = groupesDe(saisie)
+  const [principal, ...autres] = choisis
+  // Un muscle venu d'un fichier importé reste proposé, même s'il n'est pas dans la liste.
+  const groupes = [...choisis.filter((g) => !GROUPES.includes(g)), ...GROUPES]
+
+  /** Le premier muscle choisi est le principal. Le toucher de nouveau l'enlève, et le suivant prend sa place. */
+  function basculer(groupe: string) {
+    const [premier = '', ...reste] = choisis.includes(groupe)
+      ? choisis.filter((g) => g !== groupe)
+      : [...choisis, groupe]
+    modifier({ groupe: premier, autresGroupes: reste.length > 0 ? reste : undefined })
+  }
 
   return (
-    <section className="feuille" role="dialog" aria-label={exercice ? 'Modifier un exercice' : 'Créer un exercice'}>
+    <section className="feuille" role="dialog" aria-label={titre}>
       <header>
-        <h2>{exercice ? "Modifier l'exercice" : 'Créer un exercice'}</h2>
+        <h2>{titre}</h2>
         <button onClick={onFermer}>Fermer</button>
       </header>
       <div className="defile pile">
@@ -60,6 +74,22 @@ export function FormulaireExercice({ base, exercice, nomInitial = '', onEnregist
           <span>Nom</span>
           <input className="champ" value={saisie.nom} onChange={(e) => modifier({ nom: e.target.value })} />
         </label>
+
+        <section className="pile serree">
+          <h3>Muscles</h3>
+          <p className="discret petit">
+            {principal
+              ? `Principal : ${principal}${autres.length ? `. Aussi : ${autres.join(', ')}` : ''}`
+              : 'Touche le muscle principal, puis les autres.'}
+          </p>
+          <div className="puces muscles">
+            {groupes.map((g) => (
+              <button key={g} aria-pressed={choisis.includes(g)} onClick={() => basculer(g)}>
+                {avecMajuscule(g)}
+              </button>
+            ))}
+          </div>
+        </section>
 
         <label className="pile serree">
           <span>Type de charge</span>
@@ -112,8 +142,7 @@ export function FormulaireExercice({ base, exercice, nomInitial = '', onEnregist
               <Compteur
                 nom="Pas des boutons"
                 valeur={saisie.pas}
-                unite="kg"
-                aide="à chaque appui sur - ou +"
+                unite="kg à chaque appui"
                 pas={0.5}
                 min={0.5}
                 onChange={(pas) => modifier({ pas })}
@@ -130,21 +159,10 @@ export function FormulaireExercice({ base, exercice, nomInitial = '', onEnregist
                 }}
               />
             </label>
-            <label className="pile serree">
-              <span>Groupe musculaire</span>
-              <select className="champ" value={saisie.groupe} onChange={(e) => modifier({ groupe: e.target.value })}>
-                <option value="">Non précisé</option>
-                {groupes.map((g) => (
-                  <option key={g} value={g}>
-                    {avecMajuscule(g)}
-                  </option>
-                ))}
-              </select>
-            </label>
           </div>
         </details>
 
-        {exercice && usage && !usage.utilise && (
+        {exercice && !nouveau && usage && !usage.utilise && (
           <button
             className="danger"
             onClick={() =>
@@ -166,7 +184,7 @@ export function FormulaireExercice({ base, exercice, nomInitial = '', onEnregist
           className="principal"
           onClick={() => essayer(async () => onEnregistre(await enregistrerExercice(base, saisie)))}
         >
-          Enregistrer
+          {nouveau ? 'Ajouter à mes exercices' : "Enregistrer l'exercice"}
         </button>
       </div>
     </section>

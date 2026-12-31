@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import type { BaseCran } from './base/base'
+import { Icone } from './composants/Icone'
 import { lireEtatSeance, type SeanceAbandonnee } from './base/seances'
 import { Accueil } from './ecrans/Accueil'
 import { Historique } from './ecrans/Historique'
@@ -58,6 +59,7 @@ export function App({ base }: { base: BaseCran }) {
       <nav className="onglets">
         {(Object.keys(ONGLETS) as Onglet[]).map((nom) => (
           <button key={nom} aria-current={onglet === nom ? 'page' : undefined} onClick={() => setOnglet(nom)}>
+            <Icone nom={nom} />
             {ONGLETS[nom]}
           </button>
         ))}

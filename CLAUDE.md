@@ -27,6 +27,7 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 - La dernière performance est visible sans appui.
 - Zone tactile d'au moins 48 px ; chiffres importants très grands et contrastés (thème sombre).
 - Annuler plutôt que demander confirmation. Confirmation réservée aux suppressions dans l'historique.
+- Un gros bouton dit ce qu'il fait : « Valider la série 3 », « Commencer la séance », « Enregistrer la séance ».
 - Mots de tous les jours. Pas de jargon, pas de réglage obligatoire avant de commencer.
 - Ni badges, ni séries de jours, ni message culpabilisant. Dash taquine, dans les limites décrites plus bas.
 
@@ -45,8 +46,10 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
   Cran : l'adresse, la base, les caches et `app: 'cran'` dans les fichiers gardent ce nom, sinon l'app installée perdrait
   ses données.
 - Rien n'est figé dans le code : exercices et séances se créent et se modifient dans l'app, ou s'importent
-  par un fichier JSON privé. Le dépôt ne contient qu'une séance de démonstration fictive.
-- Le type de charge se choisit dans une liste, par exercice ; la convention de saisie s'affiche à côté du champ.
+  par un fichier JSON privé. Le dépôt ne contient qu'une séance de démonstration fictive et une bibliothèque d'exercices
+  courants (noms d'usage seulement).
+- Le type de charge se choisit dans une liste, par exercice ; la convention de saisie s'affiche sous le nombre, avec
+  l'unité (« kg par haltère »).
 - **Pas de RIR en V1** : ni saisie, ni calcul, ni suggestion de charge. Le mot peut figurer dans la cible, pour info.
 - **Pas de suivi de la douleur.**
 - 1RM estimé (Epley) = charge x (1 + reps / 30), pour 2 à 10 reps. Pour 1 rep : la charge. Au-delà de 10 : rien.
@@ -88,9 +91,14 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
   Supprimer l'icône efface les données : exporter avant.
 
 ## Création dans l'app (étape 5)
-- Réglages > « Mes séances » et « Mes exercices ». On peut aussi créer un exercice depuis la recherche, en pleine séance.
-- Le catalogue d'exercices est dans le fichier de programme privé, pas dans le code. À partir de 15 exercices, la liste
-  se filtre par famille de muscles (`src/modele/groupes.ts`). La recherche accepte les mots dans n'importe quel ordre.
+- Réglages > « Mes séances » et « Exercices ». On peut aussi créer un exercice depuis la recherche, en pleine séance.
+- Bibliothèque de base : une centaine d'exercices courants (`src/modele/bibliotheque.ts`). Ils complètent mes exercices dans
+  toutes les listes de choix, sans doublon (nom, autres noms, identifiant), et n'entrent dans la base que si on les
+  choisit. Le catalogue personnel reste dans le fichier de programme privé.
+- Muscles (`src/modele/groupes.ts`) : un principal (`groupe`) et d'autres (`autresGroupes`, facultatif). Ils sont rangés en six
+  familles, qui servent de titres et de filtres : pectoraux, dos, épaules, bras, abdos, jambes. Les anciens mots larges
+  (« jambes », « bras », « tronc ») restent acceptés, mais ne sont plus proposés.
+- La recherche accepte les mots dans n'importe quel ordre, muscles compris.
 - Pompes, squats ou fentes au poids du corps : type « sans charge », on suit les reps. Le type « poids du corps » est
   réservé aux exercices où l'on soulève tout son corps (tractions, dips), sinon le 1RM estimé serait faux.
 - Un modèle s'enregistre à chaque changement. Retirer un exercice s'annule ; supprimer un modèle se confirme, et ne
@@ -105,6 +113,7 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 - Seules les séances terminées comptent : une séance à moitié faite ressemblerait à une baisse.
 - Une série de plus de 10 reps n'est pas estimée. Si elle prouve un meilleur niveau que les autres (elle vaut au moins
   10 reps à la même charge), la séance n'a pas de point de 1RM : sinon, passer de 8 à 12 reps montrerait une baisse.
+- Filtres : « En progrès » et familles de muscles. Seuls ceux qui donnent un résultat sont proposés.
 - Courbe affichée d'abord : 1RM estimé. Au poids du corps sans lest : les reps. Assisté : l'aide (plus bas = mieux).
   Aucun point possible : la courbe suivante de la liste.
 - Courbe dessinée à la main en SVG (`src/composants/Courbe.tsx`), sans bibliothèque. Pointillés = plus de 28 jours sans
@@ -113,8 +122,8 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 - Une baisse s'affiche sans couleur d'alerte ni commentaire.
 
 ## Historique et sauvegarde (étape 7)
-- Onglet « Historique » : séances terminées par mois, la plus récente d'abord. Avec un filtre par exercice, chaque ligne
-  montre ce qui a été fait ce jour-là.
+- Onglet « Historique » : séances terminées par mois, la plus récente d'abord. On filtre par famille de muscles, et par nom
+  de séance ou par exercice. Avec un exercice, chaque ligne montre ce qui a été fait ce jour-là.
 - Fiche d'une séance : toucher une série pour la corriger, « + Série » pour en ajouter une oubliée, changer la note, le
   nom ou la date (jamais dans le futur). Une correction s'annule ; une suppression se confirme par un second appui.
 - Une séance commencée un autre jour se signale en haut de l'écran Séance, avec un bouton pour la terminer.
@@ -130,37 +139,49 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 
 ## Écrans allégés (31/12/2026)
 - Chaque écran répond à « qu'est-ce que je fais maintenant ? ». Le reste est retiré, ou rangé à un appui.
-- Échauffement : une étape au départ de la séance (`rappel` du modèle, une étape par ligne), validée en un appui et
-  mémorisée dans la séance (`echauffementFait`). Elle ne revient pas. Sans texte d'échauffement, pas d'étape.
+- Page de départ (`Depart.tsx`), à chaque séance : heure d'arrivée, puis l'échauffement s'il y en a un (`rappel` du modèle, une
+  étape par ligne). Validée en un appui, elle est mémorisée dans la séance (`echauffementFait`) et ne revient pas.
 - On ne note plus de série d'échauffement. Le champ `echauffement` reste pour les anciennes données : exclu des calculs,
   présent dans le CSV, et une ancienne série peut redevenir normale depuis sa correction.
 - Entre les compteurs et « Valider », aucun bouton. « Noter chaque côté » et « Superset avec le suivant » sont dans la liste
   des exercices.
-- Consigne, RIR et tempo sont dans le volet « Consignes », ouvert seulement la première fois qu'on fait l'exercice.
+- Écran d'exercice : le nom, la cible sur une ligne, la dernière fois s'il y en a une, les séries (faites, puis à venir),
+  les compteurs et le bouton. Ne rien écrire quand il n'y a rien à dire (jamais « première fois avec cet exercice »).
+- Consigne, tempo et explication du RIR sont dans le volet « Consignes », ouvert seulement la première fois.
 - Accueil : une séance dont le nom commence par le jour (« Lundi dos ») est seule proposée ce jour-là
   (`src/seance/duJour.ts`). Les autres, la séance vide, « refaire la dernière » et « sans match » sont sous
   « Autres choix ».
 - Réglages : l'état de l'appareil ne s'affiche que s'il y a un problème ; l'export CSV est dans un volet.
 
 ## Superset, sortie, durée (31/12/2026)
-- Superset (A1, A2) : tous ses exercices sur la même page, et un appui note une série de chacun, d'un seul bloc. Un
+- Superset (A1, A2) : tous ses exercices sur la même page, et un appui note une série de chacun, d'un seul
+  bloc. Le bouton dit « Valider la série 3 », jamais « tour ». Un
   exercice en retard est rattrapé seul (`prochainTour` dans `src/seance/deroulement.ts`). Deux exercices avec charge
   doivent tenir sans défiler en 402 x 778.
 - « Quitter » est toujours visible en haut de la séance : pause, terminer, ou abandonner. Rien de noté : retour direct à
   l'accueil. Un abandon s'annule depuis l'accueil, tant qu'une autre séance n'a pas commencé.
 - Une seule séance à la fois. En pause, l'accueil ne propose que de la reprendre ; au lancement suivant, elle se rouvre.
-- Heures de début et de fin (`HH:MM`) notées toutes seules, échauffement compris, corrigibles dans l'historique. Séance
-  terminée plus d'une heure après la dernière série : c'est l'heure de cette série qui compte. Fin plus petite que le
-  début : après minuit.
+- Heures d'arrivée et de fin (`HH:MM`) : **choisies à la main, jamais remplies toutes seules**. L'arrivée au départ, la fin sur
+  la page de fin, avec un bouton « Maintenant ». Facultatives, corrigibles ensuite. Sans les deux, pas de durée. Fin
+  plus petite que l'arrivée : après minuit.
+- Page de fin (`FinDeSeance.tsx`) : trois chiffres, ce qui est mieux que la dernière fois (`src/calculs/bilan.ts`, trois
+  exercices au plus), les heures, une note repliée. Pas de liste. La séance n'est terminée qu'avec « Enregistrer la séance ».
+  Une baisse n'y est jamais annoncée.
+
+## Charte (31/12/2026)
+- Les couleurs de Dash, dans les variables de `src/styles.css`. Fond bleu nuit. **Orange : agir, ou un progrès. Bleu : choisir,
+  se repérer.** Une seule action orange pleine par écran. Texte foncé sur l'orange, pour rester lisible.
+- Icônes en traits dessinées à la main (`src/composants/Icone.tsx`), toujours avec un mot ou un nom lu à voix haute.
+- Une information qui ne sert pas à l'action en cours ne s'affiche pas.
 
 ## Hoplete et Dash (31/12/2026)
 - Hoplete = hop (bond) + athlete. L'app suit la progression d'un **athlète** : force, sauts, sprints. Elle ne s'adresse pas à
   quelqu'un qui cherche seulement du muscle. Les textes et les exemples doivent le refléter.
 - Mascotte : Dash, le lièvre de la fable. Il a perdu contre la tortue en comptant sur son talent ; il s'entraîne pour la
   revanche. Message : la régularité bat le talent. Longues jambes, corps fin, oreilles en arrière, bandeau, dossard 2,
-  pointes ; bleu électrique et jaune fluo. Jamais de gros muscles, et son corps ne change pas.
+  pointes ; bleu électrique et orange, comme l'app (l'orange a remplacé le jaune fluo le 31/12/2026). Jamais de gros muscles, et son corps ne change pas.
 - Ce que Dash fait et dit : `src/seance/dash.ts`. Son décor suit le nombre de séances terminées et ne recule jamais :
-  échauffement, piste (6), compétition (24), podium (60). Séance finie : il bondit. Séance du jour faite : il s'étire.
+  échauffement, piste (6), compétition (24), podium (60). Page de fin : il bondit. Séance du jour faite : il s'étire.
 - Jour de repos : il dort. C'est un jour sans séance à son nom si les modèles portent des jours (« Lundi dos »), sinon le
   lendemain d'une séance.
 - Il taquine un peu (« La tortue s'est entraînée aujourd'hui. Je dis ça, je dis rien. »), les jours prévus seulement.
@@ -199,11 +220,11 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 ## Où se trouve quoi
 | Dossier | Contenu |
 |---|---|
-| `src/modele/` | description des données, types de charge, contrôle d'une série |
+| `src/modele/` | description des données, types de charge, muscles, bibliothèque d'exercices, contrôle d'une série |
 | `src/base/` | base locale `cran-base`, séances, programme (exercices et modèles), pesées, sauvegarde JSON, export CSV, rappel |
 | `src/seance/` | séances du jour, Dash, ordre des exercices, série proposée, dernière performance, recherche d'exercices |
 | `src/ecrans/`, `src/composants/` | ce qui s'affiche |
 | `exemples/` | programme fictif, qui sert aussi de modèle de fichier à importer |
-| `src/calculs/` | 1RM estimé, poids du corps, heures et durées, points et axes des courbes, évolution, records, historique par mois, textes affichés |
+| `src/calculs/` | 1RM estimé, poids du corps, heures et durées, points et axes des courbes, évolution, records, historique par mois, bilan de fin de séance, textes affichés |
 | `src/fictif.ts` | données fictives pour les tests |
 | `donnees-privees/*.test.ts` | tests privés, lancés seulement sur le PC |

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { dureeEnMinutes, formaterDuree, formaterHeure, heureDe } from './heures'
+import { dureeEnMinutes, formaterDuree, heureDe } from './heures'
 
 it.each([
   ['18:05', '19:12', 67, '1 h 07'],
@@ -19,5 +19,4 @@ it('sans heure de début ou de fin, pas de durée', () => {
 
 it('écrit l’heure du téléphone', () => {
   expect(heureDe(new Date(2026, 0, 6, 9, 5).getTime())).toBe('09:05')
-  expect(formaterHeure('09:05')).toBe('09 h 05')
 })

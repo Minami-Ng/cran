@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { App } from '../App'
 import { BaseCran } from '../base/base'
+import { DELAI_ANTI_REBOND } from '../composants/Series'
 import { exercice, seance, serie } from '../fictif'
 
 let base: BaseCran
@@ -27,14 +28,25 @@ it('app vide : créer une séance et un exercice, puis noter la première série
   await userEvent.type(nom, 'Bras')
 
   await cliquer('Ajouter un exercice')
-  await userEvent.type(await screen.findByRole('searchbox'), 'Curl')
-  await cliquer('Créer « Curl »')
-  await cliquer('Enregistrer')
+  await userEvent.type(await screen.findByRole('searchbox'), 'Curl maison')
+  await cliquer('Créer « Curl maison »')
+  await cliquer('Biceps')
+  await cliquer('Avant-bras')
+  await screen.findByText('Principal : biceps. Aussi : avant-bras')
+  await cliquer("Enregistrer l'exercice")
+  await waitFor(async () =>
+    expect(await base.exercices.toArray()).toMatchObject([{ nom: 'Curl maison', groupe: 'biceps', autresGroupes: ['avant-bras'] }]),
+  )
 
   await cliquer('Plus : Séries')
   await waitFor(async () => expect((await base.modeles.toArray())[0]).toMatchObject({ nom: 'Bras', exercices: [{ series: 4 }] }))
-  await cliquer('Terminé')
-  await cliquer('Bras')
+  await cliquer('Fermer')
+  await cliquer('Commencer Bras')
+  await screen.findByRole('heading', { name: 'Bras' })
+  await new Promise((ok) => setTimeout(ok, DELAI_ANTI_REBOND))
+  await cliquer('Commencer la séance')
+  await screen.findByRole('heading', { name: 'Curl maison' })
+  await new Promise((ok) => setTimeout(ok, DELAI_ANTI_REBOND))
   await userEvent.type(await screen.findByRole('textbox', { name: 'Charge' }), '10')
   await cliquer('Valider la série 1')
   await waitFor(async () => expect(await base.series.toArray()).toMatchObject([{ charge: 10, reps: 8 }]))
@@ -54,13 +66,32 @@ it('retirer un exercice d’un modèle s’annule', async () => {
   await waitFor(async () => expect((await base.modeles.get('m'))!.exercices).toHaveLength(1))
 })
 
+it('bibliothèque : rangée par muscle, un exercice n’entre dans l’app que si on le choisit', async () => {
+  await base.exercices.add(exercice({ nom: 'Push-up', groupe: 'pectoraux' }))
+  render(<App base={base} />)
+  await cliquer('Réglages')
+  await cliquer(/^Exercices/)
+  await screen.findByRole('heading', { name: 'Pectoraux' })
+  expect(screen.queryByRole('button', { name: 'Pompes' })).toBeNull() // déjà là, sous un autre nom
+
+  await cliquer('Dos')
+  expect(screen.queryByRole('button', { name: 'Push-up' })).toBeNull()
+  await cliquer('Tirage vertical')
+  await cliquer('Fermer')
+  expect(await base.exercices.count()).toBe(1) // regarder n'ajoute rien
+
+  await cliquer('Tirage vertical')
+  await cliquer('Ajouter à mes exercices')
+  await waitFor(async () => expect(await base.exercices.get('bib-tirage-vertical')).toMatchObject({ groupe: 'dos' }))
+})
+
 it('exercice déjà utilisé : le type de charge est bloqué et la suppression absente', async () => {
   await base.exercices.add(exercice({ nom: 'Squat' }))
   await base.seances.add(seance('2026-01-06'))
   await base.series.add(serie('2026-01-06', { charge: 50, reps: 5 }))
   render(<App base={base} />)
   await cliquer('Réglages')
-  await cliquer(/^Mes exercices/)
+  await cliquer(/^Exercices/)
   await cliquer('Squat')
   const type = await screen.findByRole('combobox', { name: /Type de charge/ })
   await waitFor(() => expect(type).toHaveProperty('disabled', true))

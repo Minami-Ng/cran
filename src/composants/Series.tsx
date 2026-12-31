@@ -14,10 +14,12 @@ export function GrilleSeries(props: {
   series: Serie[]
   selection?: string
   onChoisir: (serie: Serie) => void
+  /** Pendant la séance : nombre de séries encore à faire, montrées en attente. */
+  aVenir?: number
   /** Ajoute un dernier bouton « + Série ». */
   onAjouter?: () => void
 }) {
-  const { exercice, series, onAjouter } = props
+  const { exercice, series, aVenir = 0, onAjouter } = props
   const rangs = parRang(series)
   return (
     <div className="series">
@@ -30,6 +32,11 @@ export function GrilleSeries(props: {
           </button>
         )
       })}
+      {Array.from({ length: aVenir }, (_, i) => (
+        <span key={i} className={i === 0 ? 'a-venir prochaine' : 'a-venir'} aria-hidden="true">
+          {rangs.length + 1 + i}
+        </span>
+      ))}
       {onAjouter && (
         <button className="ajout" aria-label={`Ajouter une série : ${exercice.nom}`} onClick={onAjouter}>
           + Série
@@ -121,7 +128,7 @@ export function CorrectionSerie(props: {
         </button>
       </div>
       <button className="principal" onClick={props.onFini}>
-        Correction terminée
+        Valider la correction
       </button>
     </>
   )

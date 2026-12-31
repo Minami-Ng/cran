@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Exercice, Seance } from '../modele/types'
 import { reperes } from '../seance/deroulement'
+import { Icone } from './Icone'
 
 interface Props {
   seance: Seance
@@ -19,7 +20,6 @@ interface Props {
   estSepare: (exerciceId: string) => boolean
   onSeparer: (exerciceId: string) => void
   onAjouter: () => void
-  onNote: (note: string) => void
   onTerminer: () => void
 }
 
@@ -27,7 +27,6 @@ interface Props {
 export function ListeExercices(props: Props) {
   const { seance, exercices, reste, page } = props
   const [ouvert, setOuvert] = useState<string | null>(null)
-  const [note, setNote] = useState(seance.note ?? '')
   const lettres = reperes(seance.exercices)
 
   return (
@@ -51,7 +50,9 @@ export function ListeExercices(props: Props) {
                   <span>
                     <span className="repere">{lettres[i]}</span> {nom}
                   </span>
-                  <span className="discret">{etat}</span>
+                  <span className={etat === 'fait' ? 'fini' : 'discret'}>
+                    {etat === 'fait' && <Icone nom="fait" taille={18} />} {etat}
+                  </span>
                 </button>
                 <button
                   aria-label={`Modifier ${nom}`}
@@ -85,22 +86,12 @@ export function ListeExercices(props: Props) {
             </div>
           )
         })}
-        <button onClick={props.onAjouter}>Ajouter un exercice</button>
-        <label className="pile serree">
-          <span className="discret">Note de la séance</span>
-          <textarea
-            className="champ"
-            rows={3}
-            value={note}
-            onChange={(e) => {
-              setNote(e.target.value)
-              props.onNote(e.target.value)
-            }}
-          />
-        </label>
       </div>
       <div className="bas pile">
-        <button onClick={props.onTerminer}>Terminer la séance</button>
+        <button onClick={props.onAjouter}>Ajouter un exercice</button>
+        <button className={reste.every((r) => r === 0) ? 'principal' : undefined} onClick={props.onTerminer}>
+          Terminer la séance
+        </button>
       </div>
     </section>
   )

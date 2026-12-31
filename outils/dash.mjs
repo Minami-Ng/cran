@@ -3,8 +3,8 @@
  * `node outils/images.mjs` en fait les fichiers de `src/images/` et les icônes.
  */
 export const C = {
-  fond: '#121212', bleu: '#2673ff', ombre: '#184dbd', clair: '#dce9ff', rose: '#ff9fb4', fluo: '#e4ff3a', fluoOmbre: '#b4d400',
-  blanc: '#ffffff', encre: '#0f1d3d', gris: '#3a3f4a', piste: '#c8553d',
+  fond: '#0d1424', bleu: '#2673ff', ombre: '#184dbd', clair: '#dce9ff', rose: '#ff9fb4', vif: '#ff8a3d', vifOmbre: '#d8641c',
+  blanc: '#ffffff', encre: '#0f1d3d', gris: '#33415f', piste: '#c8553d',
 }
 const f = (n) => Math.round(n * 10) / 10
 export const trait = (points, couleur, ep) =>
@@ -22,7 +22,7 @@ function segment([x1, y1], [x2, y2], r1, r2, couleur) {
 /** Chaussure à pointes, talon en (x, y). Angle 0 : à plat, vers la droite. */
 const chaussure = ([x, y], angle, loin) => `<g transform="translate(${f(x)} ${f(y)}) rotate(${angle})">
   ${[4, 11, 18].map((d) => forme(`M${d} 8 l2 5 l2 -5 z`, C.blanc)).join('')}
-  ${forme('M-7 -5 Q-9 8 -4 9 H24 Q27 2 15 -1 L7 -7 Q0 -9 -7 -5 Z', loin ? C.fluoOmbre : C.fluo)}
+  ${forme('M-7 -5 Q-9 8 -4 9 H24 Q27 2 15 -1 L7 -7 Q0 -9 -7 -5 Z', loin ? C.vifOmbre : C.vif)}
   ${trait('M-5 8.5 H23', C.blanc, 2.6)}</g>`
 
 /** hanche, genou, cheville : cuisse puissante, tibia fin. */
@@ -54,8 +54,8 @@ export function tete({ yeux = 'ouverts', bouche = 'sourire', oreilles = [-52, -3
   return `${oreille(oreilles[0], true)}${oreille(oreilles[1], false)}
     ${forme('M-29 2 C-31 -20 -13 -32 5 -30 C21 -28 28 -16 33 -4 C41 0 42 12 35 18 C26 28 8 30 -6 27 C-20 24 -28 16 -29 2 Z', C.bleu)}
     ${forme('M35 18 C26 27 12 28 5 22 C6 10 18 4 33 -4 C41 0 42 12 35 18 Z', C.clair)}
-    ${forme('M-28 -7 C-12 -16 10 -20 25.500 -17 L29.500 -9 C12 -12 -10 -8 -29 2 Z', C.fluo)}
-    ${forme('M-27 -5 L-44 -9 L-39 -1 L-46 6 L-28 2 Z', C.fluo)}
+    ${forme('M-28 -7 C-12 -16 10 -20 25.500 -17 L29.500 -9 C12 -12 -10 -8 -29 2 Z', C.vif)}
+    ${forme('M-27 -5 L-44 -9 L-39 -1 L-46 6 L-28 2 Z', C.vif)}
     ${oeil}${forme('M31 -3 Q39 -5 40 1 Q37 6 32 3 Z', C.encre)}${levre}
     <ellipse cx="0" cy="11" rx="6.500" ry="4.200" fill="${C.rose}" opacity="0.9"/>`
 }
@@ -72,7 +72,7 @@ export function dash(pose) {
   const tronc = `<g transform="translate(${hanche.map(f).join(' ')}) rotate(${deg})">
     ${rond(-13, -7, 8, C.clair)}
     ${forme(`M-4 -14 Q${long / 2} -13 ${long} -10 Q${long + 12} -2 ${long + 2} 11 Q${long / 2} 10 -3 14 Q-15 0 -4 -14 Z`, C.bleu)}
-    ${forme(`M${long * 0.3} -12.8 Q${long * 0.7} -12.500 ${long + 1} -10 Q${long + 11} -2 ${long + 2} 11 Q${long * 0.6} 10.800 ${long * 0.3} 11.800 Z`, C.fluo)}
+    ${forme(`M${long * 0.3} -12.8 Q${long * 0.7} -12.500 ${long + 1} -10 Q${long + 11} -2 ${long + 2} 11 Q${long * 0.6} 10.800 ${long * 0.3} 11.800 Z`, C.vif)}
     <rect x="${f(long * 0.38)}" y="-8" width="${f(long * 0.5)}" height="17" rx="2.500" fill="${C.blanc}"/>
     <g transform="translate(${f(long * 0.63)} 0.500) rotate(90)">${trait('M-3.500 -3.500 Q0 -8 3.500 -4 Q4 -1 -4 5.500 H4.500', C.encre, 2.6)}</g></g>`
   return `${bras(pose.bras[1], epaule, true)}${jambe(pose.jambes[1], hanche, true)}
@@ -84,18 +84,18 @@ export const svg = (contenu, cadre) => `<svg xmlns="http://www.w3.org/2000/svg" 
 
 
 const sol = (y, couleur = C.gris) => trait(`M10 ${y} H230`, couleur, 4)
-const vitesse = (lignes) => lignes.map(([x, y, l]) => trait(`M${x} ${y} h${l}`, C.fluo, 3.5)).join('')
+const vitesse = (lignes) => lignes.map(([x, y, l]) => trait(`M${x} ${y} h${l}`, C.vif, 3.5)).join('')
 const plot = (x, y) => forme(`M${x - 9} ${y} L${x - 3} ${y - 24} H${x + 3} L${x + 9} ${y} Z`, '#ff8a3d') + forme(`M${x - 6.5} ${y - 10} L${x - 4.5} ${y - 17} H${x + 4.5} L${x + 6.5} ${y - 10} Z`, C.blanc) + trait(`M${x - 13} ${y} h26`, '#ff8a3d', 5)
 /** Piste d'athlétisme vue de côté. */
 const piste = (y) => `<rect x="4" y="${y}" width="232" height="26" rx="6" fill="${C.piste}"/>${[9, 18].map((d) => trait(`M10 ${y + d} H230`, '#f3c9ba', 1.8)).join('')}`
 const fanions = (y) => trait(`M6 ${y} Q120 ${y + 22} 234 ${y}`, '#8b93a5', 2) + [0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
   const x = 22 + i * 28, h = y + 22 * 2 * ((x - 6) / 228) * (1 - (x - 6) / 228)
-  return forme(`M${x - 8} ${f(h)} h16 l-8 15 z`, [C.fluo, C.bleu, C.blanc][i % 3])
+  return forme(`M${x - 8} ${f(h)} h16 l-8 15 z`, [C.vif, C.bleu, C.blanc][i % 3])
 }).join('')
 const marche = (x, y, l, chiffre, couleur) => `<rect x="${x}" y="${y}" width="${l}" height="${226 - y}" rx="4" fill="${couleur}"/>${chiffre}`
 /** La tortue, bonne deuxième. */
 const tortue = (x, y) => `<g transform="translate(${x} ${y})">
-  ${rond(24, -17, 8, '#8fd694')}${rond(27, -19, 1.7, C.encre)}${trait('M26 -13.5 q3 1.500 5 0', C.encre, 1.6)}${trait('M17 -21.500 q7 -3 14 -1', C.fluo, 3)}
+  ${rond(24, -17, 8, '#8fd694')}${rond(27, -19, 1.7, C.encre)}${trait('M26 -13.5 q3 1.500 5 0', C.encre, 1.6)}${trait('M17 -21.500 q7 -3 14 -1', C.vif, 3)}
   ${segment([12, -8], [20, -14], 5, 5, '#8fd694')}${[-9, 11].map((d) => segment([d, -7], [d, -2.5], 4, 4, '#8fd694')).join('')}
   ${forme('M-18 -6 Q-17 -27 2 -27 Q19 -26 20 -6 Z', '#3f9b57')}${trait('M-7 -7 L-3 -17 L7 -17 L11 -7 M-3 -17 L-6 -24 M7 -17 L9 -24', '#2f7a43', 2)}</g>`
 
@@ -116,7 +116,7 @@ export const SCENES = {
     trait('M206 116 C186 118 158 112 146 126 C128 144 96 130 70 140 C52 146 40 138 22 146', C.blanc, 6),
   podium: () => marche(16, 200, 68, trait('M44 208 q6 -7 10 0 q1 4 -10 12 h11', C.encre, 3.6), '#aeb8cc') +
     marche(156, 206, 68, trait('M184 211 q9 -4 10 1.500 q0 3 -5 3 q7 0 6 4 q-2 5 -11 2', C.encre, 3.2), '#c98f5a') +
-    marche(80, 184, 80, trait('M113 197 l8 -6 v26', C.encre, 5), C.fluo) + tortue(44, 200) +
+    marche(80, 184, 80, trait('M113 197 l8 -6 v26', C.encre, 5), C.vif) + tortue(44, 200) +
     `<g transform="translate(6 -14)">${dash({
       hanche: [114, 134], epaule: [117, 90], tete: [128, 56, -4], yeux: 'joyeux', bouche: 'ouverte', oreilles: [-58, -38], brasLeve: true,
       jambes: [{ genou: [124, 160], cheville: [120, 189], pied: 0 }, { genou: [108, 160], cheville: [98, 189], pied: 0 }],
@@ -136,7 +136,7 @@ export const SCENES = {
     hanche: [72, 198], epaule: [122, 196], tete: [158, 176, 12], yeux: 'fermes', bouche: 'calme', oreilles: [-96, -76],
     jambes: [{ genou: [106, 176], cheville: [70, 206], pied: 6 }, { genou: [100, 186], cheville: [50, 204], pied: 6 }],
     bras: [{ coude: [140, 206], main: [164, 206] }, { coude: [140, 206], main: [168, 206] }],
-  }) + [[196, 134, 9], [212, 112, 12], [204, 82, 15]].map(([x, y, c]) => trait(`M${x} ${y} h${c} l-${c} ${c} h${c}`, C.fluo, 3.2)).join(''),
+  }) + [[196, 134, 9], [212, 112, 12], [204, 82, 15]].map(([x, y, c]) => trait(`M${x} ${y} h${c} l-${c} ${c} h${c}`, C.vif, 3.2)).join(''),
 }
 /** Cadre de chaque scène : au plus près du dessin. */
 export const CADRES = {

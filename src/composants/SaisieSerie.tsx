@@ -22,16 +22,14 @@ interface Props {
 export function SaisieSerie({ exercice, saisie, cote, compact, onChange }: Props) {
   const enReps = exercice.mesure === 'reps'
   const avecCharge = exercice.typeCharge !== 'sans-charge'
-  const convention = avecCharge ? TYPES_CHARGE[exercice.typeCharge].convention : undefined
-  const parCote = cote ? `côté ${cote === 'gauche' ? 'gauche' : 'droit'}` : exercice.parCote ? 'par côté' : undefined
+  const parCote = cote ? `, côté ${cote === 'gauche' ? 'gauche' : 'droit'}` : exercice.parCote ? ' par côté' : ''
   const compteurs = (
     <>
       {avecCharge && (
         <Compteur
           nom={NOM_CHARGE[exercice.typeCharge] ?? 'Charge'}
           valeur={saisie.charge}
-          unite="kg"
-          aide={compact ? undefined : convention}
+          unite={TYPES_CHARGE[exercice.typeCharge].unite}
           pas={exercice.pas}
           min={0}
           onChange={(charge) => onChange({ ...saisie, charge })}
@@ -40,8 +38,7 @@ export function SaisieSerie({ exercice, saisie, cote, compact, onChange }: Props
       <Compteur
         nom={enReps ? 'Reps' : 'Secondes'}
         valeur={saisie.quantite}
-        unite={enReps ? 'reps' : 's'}
-        aide={compact ? undefined : parCote}
+        unite={(enReps ? 'reps' : 'secondes') + parCote}
         pas={enReps || saisie.quantite < 10 ? 1 : 5}
         min={1}
         entier
@@ -49,18 +46,5 @@ export function SaisieSerie({ exercice, saisie, cote, compact, onChange }: Props
       />
     </>
   )
-  if (!compact) return compteurs
-
-  return (
-    <>
-      <div className={avecCharge ? 'duo' : undefined}>{compteurs}</div>
-      {(convention || parCote) && (
-        <p className="discret petit centre">
-          {convention && <span>{convention}</span>}
-          {convention && parCote && ' · '}
-          {parCote && <span>{parCote}</span>}
-        </p>
-      )}
-    </>
-  )
+  return compact && avecCharge ? <div className="duo">{compteurs}</div> : compteurs
 }

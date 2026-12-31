@@ -34,6 +34,16 @@ export function pageDe(exercices: ExerciceDeSeance[], index: number) {
   return { ...localiser(liste, index), nombre: liste.length }
 }
 
+/** Toutes les pages de la séance, dans l'ordre. */
+export function pagesDe(exercices: ExerciceDeSeance[]) {
+  let debut = 0
+  return blocs(exercices).map((bloc) => {
+    const page = { debut, fin: debut + bloc.length - 1 }
+    debut += bloc.length
+    return page
+  })
+}
+
 /** Repères affichés : A1, A2, B, C... */
 export function reperes(exercices: ExerciceDeSeance[]): string[] {
   return blocs(exercices).flatMap((bloc, i) => {

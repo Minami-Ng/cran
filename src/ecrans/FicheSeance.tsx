@@ -156,7 +156,7 @@ export function FicheSeance({ base, seance, exercices, seances, series, onFermer
           key={`${exercice.id}|${cote}|${faites.length}`}
           exercice={exercice}
           initiale={preremplir(prevu, avant, faites, cote)}
-          libelle={`Ajouter la série${cote ? `, ${cote}` : ''}`}
+          libelle={`Valider la série${cote ? `, ${cote}` : ''}`}
           onModifier={() => info?.erreur && setInfo(null)}
           onValider={(saisie) => executer(() => valider(exercice, cote, saisie))}
         />
@@ -237,8 +237,8 @@ export function FicheSeance({ base, seance, exercices, seances, series, onFermer
           />
         </label>
         <ChampDate valeur={seance.date} onChange={(date) => modifier({ date })} />
-        <div className="rangee">
-          <ChampHeure nom="Début" valeur={seance.heureDebut} onChange={(heureDebut) => modifier({ heureDebut })} />
+        <div className="paire">
+          <ChampHeure nom="Arrivée" valeur={seance.heureDebut} onChange={(heureDebut) => modifier({ heureDebut })} />
           <ChampHeure nom="Fin" valeur={seance.heureFin} onChange={(heureFin) => modifier({ heureFin })} />
         </div>
 

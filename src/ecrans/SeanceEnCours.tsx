@@ -1,13 +1,16 @@
 import { useRef, useState } from 'react'
 import type { SeanceTerminee } from '../App'
 import { enregistrerSeries, type BaseCran } from '../base/base'
-import { abandonnerSeance, corrigerSerie, terminerSeance, type EtatSeance } from '../base/seances'
+import { abandonnerSeance, corrigerSerie, modifierSeance, terminerSeance, type EtatSeance } from '../base/seances'
+import { progresDeLaSeance } from '../calculs/bilan'
 import { dateDuJour } from '../calculs/dates'
 import { formaterDate, resumerSeries } from '../calculs/format'
 import { estNouveauRecord } from '../calculs/records'
 import { ChoixExercice } from '../composants/ChoixExercice'
-import { Echauffement } from '../composants/Echauffement'
+import { Depart } from '../composants/Depart'
 import { ExerciceDuJour } from '../composants/ExerciceDuJour'
+import { FinDeSeance } from '../composants/FinDeSeance'
+import { Icone } from '../composants/Icone'
 import { ListeExercices } from '../composants/ListeExercices'
 import { Quitter } from '../composants/Quitter'
 import { SaisieSerie } from '../composants/SaisieSerie'
@@ -20,6 +23,7 @@ import {
   exerciceSuivant,
   indexDeReprise,
   pageDe,
+  pagesDe,
   prochainTour,
   remplacer,
   reperes,
@@ -29,11 +33,13 @@ import { avecChargeParDefaut, dernierePerformance, preremplir, type Saisie } fro
 
 interface Info {
   texte: string
+  /** Records battus à l'instant. */
+  records?: string[]
   erreur?: boolean
   annuler?: () => Promise<unknown>
 }
 
-type Feuille = { type: 'liste' } | { type: 'quitter' } | { type: 'ajouter' } | { type: 'remplacer'; index: number }
+type Feuille = { type: 'liste' | 'quitter' | 'ajouter' | 'fin' } | { type: 'remplacer'; index: number }
 
 interface Props {
   base: BaseCran
@@ -70,6 +76,8 @@ export function SeanceEnCours({ base, etat, onTerminee, onPause }: Props) {
     setCorrection(null)
     setEnPlus(false)
     setFeuille(null)
+    // « Annuler » ne vaut que pour ce qu'on a sous les yeux.
+    setInfo(null)
   }
 
   /** Exécute une action et affiche clairement un échec d'écriture : une série perdue doit se voir. */
@@ -97,7 +105,10 @@ export function SeanceEnCours({ base, etat, onTerminee, onPause }: Props) {
     setInfo({ texte, annuler: () => base.seances.update(seance.id, { exercices: prevus }) })
   }
 
-  async function terminer() {
+  /** La page de fin s'ouvre d'abord : c'est elle qui enregistre. Sans aucune série, il n'y a rien à montrer. */
+  const terminer = () => (duJour.length > 0 ? setFeuille({ type: 'fin' }) : enregistrer())
+
+  async function enregistrer() {
     onTerminee({ id: seance.id, nombre: await terminerSeance(base, seance.id) })
   }
 
@@ -126,12 +137,12 @@ export function SeanceEnCours({ base, etat, onTerminee, onPause }: Props) {
     setFeuille(null)
   }
 
-  if (seance.rappel?.trim() && !seance.echauffementFait && duJour.length === 0) {
+  if (!seance.echauffementFait && duJour.length === 0) {
     return (
-      <Echauffement
-        seance={seance.nom}
-        etapes={seance.rappel}
-        onFait={principal(async () => void (await base.seances.update(seance.id, { echauffementFait: true })))}
+      <Depart
+        seance={seance}
+        onArrivee={(heureDebut) => executer(() => modifierSeance(base, seance.id, { heureDebut }))}
+        onCommencer={principal(async () => void (await base.seances.update(seance.id, { echauffementFait: true })))}
         onChanger={quitter}
       />
     )
@@ -151,13 +162,27 @@ export function SeanceEnCours({ base, etat, onTerminee, onPause }: Props) {
         nombre={duJour.length}
         onContinuer={() => setFeuille(null)}
         onPause={onPause}
-        onTerminer={() => executer(terminer)}
+        onTerminer={terminer}
         onAbandonner={() =>
           executer(async () => {
             const abandon = await abandonnerSeance(base, seance)
             onTerminee({ id: seance.id, nombre: duJour.length, abandon })
           })
         }
+      />
+    )
+  }
+  if (feuille?.type === 'fin') {
+    return (
+      <FinDeSeance
+        seance={seance}
+        nombreSeries={duJour.length}
+        nombreExercices={new Set(duJour.map((s) => s.exerciceId)).size}
+        progres={progresDeLaSeance(etat, seance)}
+        onHeure={(heures) => executer(() => modifierSeance(base, seance.id, heures))}
+        onNote={(note) => executer(() => modifierSeance(base, seance.id, { note: note || undefined }))}
+        onRetour={() => setFeuille(null)}
+        onEnregistrer={principal(enregistrer)}
       />
     )
   }
@@ -188,8 +213,7 @@ export function SeanceEnCours({ base, etat, onTerminee, onPause }: Props) {
         estSepare={estSepare}
         onSeparer={(id) => setSepares({ ...separes, [id]: !estSepare(id) })}
         onAjouter={() => setFeuille({ type: 'ajouter' })}
-        onNote={(note) => base.seances.update(seance.id, { note })}
-        onTerminer={() => executer(terminer)}
+        onTerminer={terminer}
       />
     )
   }
@@ -268,7 +292,6 @@ export function SeanceEnCours({ base, etat, onTerminee, onPause }: Props) {
       setInfo({ texte: `Indique d'abord la charge${precision}`, erreur: true })
       return
     }
-    const faiteLe = Date.now()
     const notees = await enregistrerSeries(
       base,
       aFaire.map(({ exercice: e, cote, saisie }) => ({
@@ -278,7 +301,6 @@ export function SeanceEnCours({ base, etat, onTerminee, onPause }: Props) {
         [e.mesure]: saisie.quantite,
         ...(cote && { cote }),
         echauffement: false,
-        faiteLe,
       })),
     )
     setCourantId(exercice.id)
@@ -289,12 +311,9 @@ export function SeanceEnCours({ base, etat, onTerminee, onPause }: Props) {
       if (!estNouveauRecord(e, serie, series)) return []
       return `Record : ${superset ? `${e.nom}, ` : ''}${resumerSeries(e, [serie])}`
     })
-    const { rang } = aFaire[0]!
     setInfo({
-      texte: [
-        superset ? `${lettres[index]![0]}, tour ${rang} enregistré` : `${lettres[index]}, série ${rang} enregistrée`,
-        ...records,
-      ].join('. '),
+      texte: `Série ${aFaire[0]!.rang} enregistrée`,
+      records,
       annuler: async () => {
         await base.series.bulkDelete(notees.map((s) => s.id))
         setCourantId(exercice.id)
@@ -337,10 +356,17 @@ export function SeanceEnCours({ base, etat, onTerminee, onPause }: Props) {
     panneau = (
       <>
         <button onClick={() => (passes ? executer(reprendre) : setEnPlus(true))}>
-          {passes ? 'Le faire quand même' : superset ? 'Faire un tour de plus' : 'Faire une série de plus'}
+          {passes ? 'Le faire quand même' : 'Faire une série de plus'}
         </button>
         <button className="principal" onClick={principal(suivant === null ? terminer : () => allerA(suivant))}>
-          {suivant === null ? 'Terminer la séance' : 'Exercice suivant'}
+          {suivant === null ? (
+            'Terminer la séance'
+          ) : (
+            <>
+              Exercice suivant{' '}
+              <span className="precision">{exercices.get(prevus[suivant]!.exerciceId)?.nom}</span>
+            </>
+          )}
         </button>
       </>
     )
@@ -350,9 +376,8 @@ export function SeanceEnCours({ base, etat, onTerminee, onPause }: Props) {
       <>
         {!superset && compteurs(aFaire[0]!)}
         <button className="principal" onClick={principal(valider)}>
-          {superset
-            ? `Valider le tour ${rang}${aFaire.every((s) => s.cote) ? `, ${cote}` : ''}`
-            : `Valider la série ${rang}${cote ? `, ${cote}` : ''}`}
+          Valider la série {rang}
+          {cote && aFaire.every((s) => s.cote) && `, ${cote}`}
         </button>
       </>
     )
@@ -365,7 +390,7 @@ export function SeanceEnCours({ base, etat, onTerminee, onPause }: Props) {
           Quitter
         </button>
         <button aria-label="Exercice précédent" disabled={page.debut === 0} onClick={() => allerA(page.debut - 1)}>
-          ‹
+          <Icone nom="precedent" />
         </button>
         <button className="etendu" onClick={() => setFeuille({ type: 'liste' })}>
           {page.rang + 1} sur {page.nombre} · Liste
@@ -375,19 +400,26 @@ export function SeanceEnCours({ base, etat, onTerminee, onPause }: Props) {
           disabled={page.fin === prevus.length - 1}
           onClick={() => allerA(page.fin + 1)}
         >
-          ›
+          <Icone nom="suivant" />
         </button>
       </header>
+      <div className="avancement" aria-hidden="true">
+        {pagesDe(prevus).map(({ debut, fin }) => (
+          <span
+            key={debut}
+            className={
+              debut === page.debut ? 'ici' : reste.slice(debut, fin + 1).every((r) => r === 0) ? 'fait' : undefined
+            }
+          />
+        ))}
+      </div>
 
       <div className={superset ? 'defile pile' : 'defile'}>
         {seance.date !== dateDuJour() && (
           <div className="carte rangee">
             <span>Séance commencée le {formaterDate(seance.date, dateDuJour())}.</span>
-            <button onClick={() => executer(terminer)}>Terminer</button>
+            <button onClick={terminer}>Terminer</button>
           </div>
-        )}
-        {superset && membres.every((m) => m.faites.length === 0) && (
-          <p className="discret">Superset : enchaîne les exercices, puis valide le tour.</p>
         )}
         {membres.map((membre) => {
           const saisie = aFaire.find((s) => s.index === membre.index)
@@ -398,7 +430,6 @@ export function SeanceEnCours({ base, etat, onTerminee, onPause }: Props) {
               prevu={membre.prevu}
               derniere={membre.derniere}
               faites={membre.faites}
-              aujourdhui={dateDuJour()}
               repere={superset ? lettres[membre.index] : undefined}
               selection={aCorriger?.id}
               onChoisir={(serie) => {
@@ -416,6 +447,11 @@ export function SeanceEnCours({ base, etat, onTerminee, onPause }: Props) {
         <div className="info">
           <span aria-live="polite" className={info?.erreur ? 'alerte' : 'discret'}>
             {info?.texte}
+            {info?.records?.map((record) => (
+              <strong key={record} className="mieux">
+                {record}
+              </strong>
+            ))}
           </span>
           {info?.annuler && (
             <button

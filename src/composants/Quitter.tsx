@@ -21,7 +21,7 @@ export function Quitter({ seance, nombre, ...actions }: Props) {
       </div>
       <div className="bas pile">
         <button onClick={actions.onPause}>Faire une pause, reprendre plus tard</button>
-        <button onClick={actions.onTerminer}>Terminer et enregistrer</button>
+        <button onClick={actions.onTerminer}>Terminer la séance</button>
         <button className="danger" onClick={actions.onAbandonner}>
           Abandonner, ne rien garder
         </button>

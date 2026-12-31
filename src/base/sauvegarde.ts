@@ -53,6 +53,7 @@ const CONTROLES: Record<NomTable, (o: Objet) => boolean> = {
     Array.isArray(o.alias) &&
     o.alias.every(estTexte) &&
     typeof o.groupe === 'string' &&
+    (o.autresGroupes === undefined || (Array.isArray(o.autresGroupes) && o.autresGroupes.every(estTexte))) &&
     estTexte(o.typeCharge) &&
     Object.hasOwn(TYPES_CHARGE, o.typeCharge) &&
     (o.mesure === 'reps' || o.mesure === 'secondes') &&

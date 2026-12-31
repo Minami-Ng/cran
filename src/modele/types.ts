@@ -23,7 +23,10 @@ export interface Exercice {
   nom: string
   /** Autres noms possibles, utiles pour la recherche et l'import. */
   alias: string[]
+  /** Muscle principal. Vide si non précisé. */
   groupe: string
+  /** Autres muscles qui travaillent. */
+  autresGroupes?: string[]
   typeCharge: TypeCharge
   mesure: Mesure
   /** Vrai si l'exercice se fait un côté après l'autre. */
@@ -79,8 +82,9 @@ export interface Seance {
   nom: string
   /** Échauffement repris du modèle, une étape par ligne. */
   rappel?: string
+  /** Page de départ validée : elle ne revient pas. */
   echauffementFait?: boolean
-  /** Notées toutes seules au départ et à la fin, corrigibles dans l'historique. */
+  /** Heures choisies par l'utilisateur, jamais calculées. Absentes s'il ne les a pas indiquées. */
   heureDebut?: Heure
   heureFin?: Heure
   note?: string
@@ -108,8 +112,6 @@ export interface Serie {
   /** Absent = les deux côtés, ou exercice sans côté. */
   cote?: Cote
   echauffement: boolean
-  /** Moment où la série a été notée pendant la séance, en millisecondes. */
-  faiteLe?: number
   note?: string
 }
 

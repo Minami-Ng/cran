@@ -22,6 +22,8 @@ const TAQUINERIES = [
 /** Au-delà, on ne taquine plus : une longue pause a souvent une bonne raison. */
 const LONGUE_PAUSE = 14
 
+const RECUPERATION = { scene: 'etirement', phrase: 'Séance faite. Maintenant, on récupère.' } as const
+
 export const etapeDe = (terminees: number) => ETAPES.find((e) => terminees >= e.des)!
 
 interface Situation {
@@ -40,15 +42,14 @@ export function dashDuJour({ seances, modeles, aujourdhui, vientDeFinir, muet }:
   const etape = etapeDe(terminees.length)
   if (muet) return { scene: etape.nom }
   if (vientDeFinir) {
+    // Le bond a déjà eu lieu sur la page de fin : ici, Dash s'étire, sauf s'il franchit une étape.
     const nouvelle = etape !== etapeDe(terminees.length - 1)
-    return nouvelle
-      ? { scene: etape.nom, phrase: etape.annonce }
-      : { scene: 'bond', phrase: 'Hop ! La régularité bat le talent.' }
+    return nouvelle ? { scene: etape.nom, phrase: etape.annonce } : RECUPERATION
   }
 
   const derniere = terminees.map((s) => s.date).sort().at(-1)
   const ecart = derniere === undefined ? undefined : ecartEnJours(derniere, aujourdhui)
-  if (ecart === 0) return { scene: 'etirement', phrase: 'Séance faite. Maintenant, on récupère.' }
+  if (ecart === 0) return RECUPERATION
 
   const repos = semaineOrganisee(modeles) ? seancesDuJour(modeles, aujourdhui).length === 0 : ecart === 1
   if (repos) return { scene: 'repos', phrase: 'Jour de repos. Récupérer fait partie de la préparation.' }

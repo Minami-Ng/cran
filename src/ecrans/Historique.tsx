@@ -6,7 +6,8 @@ import { dureeEnMinutes, formaterDuree } from '../calculs/heures'
 import { parExercice, parMois, type SeancePassee } from '../calculs/historique'
 import { useDefilement } from '../composants/defilement'
 import { Dash } from '../composants/Dash'
-import { avecMajuscule } from '../modele/groupes'
+import { Filtres } from '../composants/Filtres'
+import { NOMS_FAMILLES, avecMajuscule, dansFamille, type Famille } from '../modele/groupes'
 import type { Exercice } from '../modele/types'
 import { FicheSeance } from './FicheSeance'
 
@@ -15,7 +16,9 @@ const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`
 /** Toutes les séances passées, de la plus récente à la plus ancienne. */
 export function Historique({ base }: { base: BaseCran }) {
   const [choisie, setChoisie] = useState<string | null>(null)
-  const [filtre, setFiltre] = useState<string | null>(null)
+  /** « seance:Lundi dos » ou « exercice:identifiant ». */
+  const [filtre, setFiltre] = useState('')
+  const [famille, setFamille] = useState<Famille | null>(null)
   const { attributs, remonter } = useDefilement()
   const donnees = useLiveQuery(
     () =>
@@ -39,9 +42,19 @@ export function Historique({ base }: { base: BaseCran }) {
 
   const terminees = new Set(seances.filter((s) => s.terminee).map((s) => s.id))
   const faits = new Set(series.filter((s) => terminees.has(s.seanceId)).map((s) => s.exerciceId))
-  // Si la dernière série de l'exercice choisi vient d'être supprimée, le filtre n'a plus de sens.
-  const exercice = exercices.find((e) => e.id === filtre && faits.has(e.id))
-  const mois = parMois(seances, series, exercice?.id)
+  const exercicesFaits = exercices.filter((e) => faits.has(e.id)).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))
+  const noms = [...new Set(seances.filter((s) => s.terminee).map((s) => s.nom))].sort((a, b) => a.localeCompare(b, 'fr'))
+  const familles = NOMS_FAMILLES.filter((f) => exercicesFaits.some((e) => dansFamille(e, f)))
+  // Si ce qui était choisi n'existe plus (série supprimée, séance renommée), le filtre n'a plus de sens.
+  const exercice = exercicesFaits.find((e) => `exercice:${e.id}` === filtre)
+  const nom = noms.find((n) => `seance:${n}` === filtre)
+  const muscle = familles.find((f) => f === famille) ?? null
+  const gardes = new Set((exercice ? [exercice] : exercicesFaits).filter((e) => !muscle || dansFamille(e, muscle)).map((e) => e.id))
+  const mois = parMois(
+    nom === undefined ? seances : seances.filter((s) => s.nom === nom),
+    series,
+    exercice || muscle ? (s) => gardes.has(s.exerciceId) : undefined,
+  )
 
   return (
     <main className="ecran">
@@ -49,23 +62,43 @@ export function Historique({ base }: { base: BaseCran }) {
       {faits.size > 1 && (
         <select
           className="champ"
-          aria-label="Filtrer par exercice"
-          value={exercice?.id ?? ''}
+          aria-label="Filtrer les séances"
+          value={exercice || nom !== undefined ? filtre : ''}
           onChange={(e) => {
-            setFiltre(e.target.value || null)
+            setFiltre(e.target.value)
+            setFamille(null)
             remonter()
           }}
         >
-          <option value="">Tous les exercices</option>
-          {exercices
-            .filter((e) => faits.has(e.id))
-            .sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))
-            .map((e) => (
-              <option key={e.id} value={e.id}>
+          <option value="">Toutes les séances</option>
+          {noms.length > 1 && (
+            <optgroup label="Séances">
+              {noms.map((n) => (
+                <option key={n} value={`seance:${n}`}>
+                  {n}
+                </option>
+              ))}
+            </optgroup>
+          )}
+          <optgroup label="Exercices">
+            {exercicesFaits.map((e) => (
+              <option key={e.id} value={`exercice:${e.id}`}>
                 {e.nom}
               </option>
             ))}
+          </optgroup>
         </select>
+      )}
+      {familles.length > 1 && !exercice && (
+        <Filtres
+          nom="Filtrer par muscle"
+          choix={familles.map((f) => ({ valeur: f, nom: avecMajuscule(f) }))}
+          actif={muscle}
+          onChange={(f) => {
+            setFamille(f)
+            remonter()
+          }}
+        />
       )}
       <div className="defile pile serree" {...attributs}>
         {mois.map(({ cle, date, seances: duMois }) => (
@@ -76,7 +109,10 @@ export function Historique({ base }: { base: BaseCran }) {
             ))}
           </section>
         ))}
-        {mois.length === 0 && (
+        {mois.length === 0 && seances.some((s) => s.terminee) && (
+          <p className="discret">Aucune séance avec ces filtres.</p>
+        )}
+        {mois.length === 0 && !seances.some((s) => s.terminee) && (
           <>
             <p className="discret">Tes séances terminées apparaîtront ici.</p>
             <Dash scene="echauffement" />

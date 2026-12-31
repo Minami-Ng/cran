@@ -74,7 +74,7 @@ export function EditeurModele({ base, modele: initial, onFermer }: Props) {
             onFermer()
           }}
         >
-          Terminé
+          Fermer
         </button>
       </header>
       <div className="defile pile">
@@ -190,8 +190,7 @@ function DetailPrevu(props: {
       <Compteur
         nom="Minimum"
         valeur={prevu.cibleMin}
-        unite={enReps ? 'reps' : 's'}
-        aide="au minimum"
+        unite={`${enReps ? 'reps' : 'secondes'} au minimum`}
         pas={pas}
         min={1}
         entier
@@ -200,8 +199,7 @@ function DetailPrevu(props: {
       <Compteur
         nom="Maximum"
         valeur={prevu.cibleMax}
-        unite={enReps ? 'reps' : 's'}
-        aide="au maximum"
+        unite={`${enReps ? 'reps' : 'secondes'} au maximum`}
         pas={pas}
         min={1}
         entier
@@ -230,8 +228,7 @@ function DetailPrevu(props: {
             <Compteur
               nom="Charge de départ"
               valeur={prevu.chargeDepart}
-              unite="kg"
-              aide="proposée la première fois"
+              unite="kg la première fois"
               pas={exercice.pas}
               min={0}
               onChange={(charge) => onModifier({ chargeDepart: charge || undefined })}

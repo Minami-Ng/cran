@@ -7,6 +7,8 @@ import { nomIndicateur, texteEcart, texteReference } from '../calculs/libelles'
 import { chercher } from '../seance/recherche'
 import { useDefilement } from '../composants/defilement'
 import { Dash } from '../composants/Dash'
+import { Filtres } from '../composants/Filtres'
+import { NOMS_FAMILLES, avecMajuscule, dansFamille, type Famille } from '../modele/groupes'
 import { FicheExercice } from './FicheExercice'
 import { suivre, type Suivi } from '../calculs/suivi'
 
@@ -17,7 +19,8 @@ const RECHERCHE_A_PARTIR_DE = 12
 export function Progression({ base }: { base: BaseCran }) {
   const [choisi, setChoisi] = useState<string | null>(null)
   const [recherche, setRecherche] = useState('')
-  const { attributs } = useDefilement()
+  const [filtre, setFiltre] = useState<'progres' | Famille | null>(null)
+  const { attributs, remonter } = useDefilement()
   const donnees = useLiveQuery(
     () =>
       base.transaction('r', base.exercices, base.seances, base.series, base.pesees, base.references, async () => {
@@ -55,9 +58,19 @@ export function Progression({ base }: { base: BaseCran }) {
 
   const idsDeReference = new Set(references.map((r) => r.exerciceId))
   const sansSeance = exercices.filter((e) => !suivis.has(e.id) && idsDeReference.has(e.id))
-  const trouves = new Set(chercher(exercices, recherche).map((e) => e.id))
-  const faits = [...suivis.values()].filter((s) => trouves.has(s.exercice.id))
-  const anciens = chercher(sansSeance, recherche)
+  // Seuls les filtres qui donnent un résultat sont proposés.
+  const tous = [...suivis.values()]
+  const enProgres = tous.filter((s) => s.evolution?.sens === 'mieux')
+  const familles = NOMS_FAMILLES.filter((f) => tous.some((s) => dansFamille(s.exercice, f)))
+  const filtres = [
+    ...(enProgres.length > 0 ? [{ valeur: 'progres' as const, nom: 'En progrès' }] : []),
+    ...(familles.length > 1 ? familles.map((f) => ({ valeur: f, nom: avecMajuscule(f) })) : []),
+  ]
+  const actif = filtres.some((f) => f.valeur === filtre) ? filtre : null
+  const famille = actif === 'progres' ? null : actif
+  const trouves = new Set(chercher(exercices, recherche, famille).map((e) => e.id))
+  const faits = (actif === 'progres' ? enProgres : tous).filter((s) => trouves.has(s.exercice.id))
+  const anciens = actif === 'progres' ? [] : chercher(sansSeance, recherche, famille)
   const enCours = donnees.seances.find((s) => !s.terminee)
   const enCoursAvecSeries = enCours && donnees.series.some((s) => s.seanceId === enCours.id)
 
@@ -72,6 +85,17 @@ export function Progression({ base }: { base: BaseCran }) {
           aria-label="Chercher un exercice"
           value={recherche}
           onChange={(e) => setRecherche(e.target.value)}
+        />
+      )}
+      {filtres.length > 0 && tous.length > 1 && (
+        <Filtres
+          nom="Filtrer les exercices"
+          choix={filtres}
+          actif={actif}
+          onChange={(f) => {
+            setFiltre(f)
+            remonter()
+          }}
         />
       )}
       <div className="defile pile serree" {...attributs}>

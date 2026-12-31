@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
-import { formaterDate, resumerSeries } from '../calculs/format'
-import type { DateJour, Exercice, ExerciceDeSeance, Serie } from '../modele/types'
+import { resumerSeries } from '../calculs/format'
+import type { Exercice, ExerciceDeSeance, Serie } from '../modele/types'
+import { parRang } from '../seance/deroulement'
 import type { Performance } from '../seance/preremplissage'
 import { GrilleSeries } from './Series'
 
@@ -10,7 +11,6 @@ interface Props {
   derniere: Performance | null
   /** Séries déjà notées aujourd'hui. */
   faites: Serie[]
-  aujourdhui: DateJour
   /** « A1 », « A2 » : présent seulement dans un superset, où chaque exercice a sa carte. */
   repere?: string
   /** Série en cours de correction. */
@@ -20,31 +20,37 @@ interface Props {
   children?: ReactNode
 }
 
-/** Un exercice de la séance : cible, dernière fois, consignes et séries du jour. */
+/** Un exercice de la séance, réduit à l'essentiel : la cible, la dernière fois et les séries du jour. */
 export function ExerciceDuJour(props: Props) {
-  const { exercice, prevu, derniere, faites, aujourdhui, repere } = props
-  const cible = texteCible(exercice, prevu)
-  const fois = derniere
-    ? `${formaterDate(derniere.date, aujourdhui)} : ${resumerSeries(exercice, derniere.series)}`
-    : 'Première fois avec cet exercice'
-  const consignes = textesConsignes(prevu)
+  const { exercice, prevu, derniere, faites, repere } = props
+  const consignes = textesConsignes(prevu).map((texte) => <p key={texte}>{texte}</p>)
+  const resume = (
+    <>
+      <span className="cible">{texteCible(exercice, prevu)}</span>
+      {derniere && (
+        <span className="derniere">
+          <span className="discret">Dernière fois</span> {resumerSeries(exercice, derniere.series)}
+        </span>
+      )}
+    </>
+  )
   const suite = (
     <>
       {prevu.passe && <p className="discret">Exercice passé aujourd'hui.</p>}
       {props.children}
-      <GrilleSeries exercice={exercice} series={faites} selection={props.selection} onChoisir={props.onChoisir} />
+      <GrilleSeries
+        exercice={exercice}
+        series={faites}
+        // Dans un superset, les places qui restent sont montrées une seule fois, par le gros bouton.
+        aVenir={repere || prevu.passe ? 0 : Math.max(0, prevu.series - parRang(faites).length)}
+        selection={props.selection}
+        onChoisir={props.onChoisir}
+      />
     </>
   )
-  const paragraphes = consignes.map((texte) => <p key={texte}>{texte}</p>)
 
   if (repere) {
-    // Dans un superset, la place manque : toucher la cible ouvre les consignes.
-    const resume = (
-      <>
-        <span className="cible">{cible}</span>
-        <span className="derniere">{fois}</span>
-      </>
-    )
+    // La place manque : toucher la cible ouvre les consignes.
     return (
       <section className="carte exercice">
         <h2>
@@ -53,7 +59,7 @@ export function ExerciceDuJour(props: Props) {
         {consignes.length > 0 ? (
           <details>
             <summary className="resume">{resume}</summary>
-            <div className="pile serree discret">{paragraphes}</div>
+            <div className="pile serree discret">{consignes}</div>
           </details>
         ) : (
           <div className="resume">{resume}</div>
@@ -66,27 +72,24 @@ export function ExerciceDuJour(props: Props) {
   return (
     <section>
       <h1>{exercice.nom}</h1>
-      <p className="cible">{cible}</p>
-      <p className="derniere">{fois}</p>
+      <div className="entete">{resume}</div>
+      {suite}
       {consignes.length > 0 && (
         // Ouvert tant qu'on découvre l'exercice, à un appui ensuite.
         <details key={exercice.id} className="discret" open={!derniere && faites.length === 0}>
           <summary>Consignes</summary>
-          <div className="pile serree">{paragraphes}</div>
+          <div className="pile serree">{consignes}</div>
         </details>
       )}
-      {suite}
     </section>
   )
 }
 
-/** Exemple : « 3 séries de 3 à 5 reps · RIR 2 · tempo 3-1-1-0 ». */
-function texteCible(exercice: Exercice, prevu: ExerciceDeSeance): string {
-  const { series, cibleMin, cibleMax, effort, tempo } = prevu
+/** Exemple : « 3 x 3 à 5 reps par côté · RIR 2 ». */
+function texteCible(exercice: Exercice, { series, cibleMin, cibleMax, effort }: ExerciceDeSeance): string {
   const quantite = cibleMin === cibleMax ? `${cibleMin}` : `${cibleMin} à ${cibleMax}`
-  const unite = exercice.mesure === 'reps' ? 'reps' : 's'
-  const cible = `${series} série${series > 1 ? 's' : ''} de ${quantite} ${unite}${exercice.parCote ? ' par côté' : ''}`
-  return [cible, effort, tempo && `tempo ${tempo}`].filter(Boolean).join(' · ')
+  const cible = `${series} x ${quantite} ${exercice.mesure === 'reps' ? 'reps' : 's'}${exercice.parCote ? ' par côté' : ''}`
+  return effort ? `${cible} · ${effort}` : cible
 }
 
 /** Consigne, puis RIR et tempo expliqués en une phrase chacun. */
@@ -95,8 +98,9 @@ function textesConsignes({ effort, tempo, consigne }: ExerciceDeSeance): string[
   const phases = tempo?.match(/^(\d+)-(\d+)-(\d+)-(\d+)$/)
   return [
     consigne,
+    phases
+      ? `Tempo ${tempo} : ${phases[1]} s de descente, ${phases[2]} s de pause en bas, ${phases[3]} s de montée, ${phases[4]} s de pause en haut.`
+      : tempo && `Tempo : ${tempo}`,
     rir && `RIR ${rir} : arrête-toi quand tu pourrais encore faire ${rir} reps, pas plus.`,
-    phases &&
-      `Tempo : ${phases[1]} s de descente, ${phases[2]} s de pause en bas, ${phases[3]} s de montée, ${phases[4]} s de pause en haut.`,
   ].filter((texte) => !!texte) as string[]
 }

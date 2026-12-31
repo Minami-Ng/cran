@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { App } from '../App'
@@ -12,9 +12,14 @@ const J = '2026-01-06'
 let base: BaseCran
 const bouton = (nom: string | RegExp) => screen.findByRole('button', { name: nom })
 const attendre = (ms: number) => new Promise((ok) => setTimeout(ok, ms))
+/** Avance l'horloge des appuis, au lieu d'attendre pour de vrai à chaque bouton. */
+let avance = 0
+const horloge = performance.now.bind(performance)
+const rebondPasse = () => void (avance += DELAI_ANTI_REBOND)
 const duJour = async () => (await base.series.toArray()).filter((s) => s.seanceId !== J).sort((a, b) => a.ordre - b.ordre)
 
 beforeEach(async () => {
+  vi.spyOn(performance, 'now').mockImplementation(() => horloge() + avance)
   base = new BaseCran()
   await base.exercices.bulkAdd([exercice({ nom: 'Squat' }), exercice({ id: 'saut', nom: 'Saut', typeCharge: 'sans-charge' })])
   await base.modeles.add({
@@ -30,14 +35,24 @@ beforeEach(async () => {
 })
 afterEach(async () => {
   cleanup()
+  vi.restoreAllMocks()
   await base.delete()
 })
 
+/** L'accueil, puis la page de départ. Le délai évite que le second appui passe pour un rebond du doigt. */
+async function ouvrir() {
+  render(<App base={base} />)
+  await userEvent.click(await bouton('Commencer Jambes'))
+  await screen.findByRole('heading', { name: 'Jambes' })
+  rebondPasse()
+}
+
 /** « Jambes » est un superset : Squat et Saut sur la même page. */
 async function demarrer() {
-  render(<App base={base} />)
-  await userEvent.click(await bouton('Jambes'))
-  await bouton('Valider le tour 1')
+  await ouvrir()
+  await userEvent.click(await bouton('Commencer la séance'))
+  await bouton('Valider la série 1')
+  rebondPasse()
 }
 const separer = async () => {
   const prevus = (await base.modeles.get('m'))!.exercices
@@ -47,9 +62,8 @@ const separer = async () => {
 describe('Écran Séance', () => {
   it('exercice seul : une série identique à la dernière fois se note en 1 appui', async () => {
     await separer()
-    render(<App base={base} />)
-    await userEvent.click(await bouton('Jambes'))
-    await screen.findByText(/^06\/01.* : 50 kg x 5, 4$/)
+    await demarrer()
+    await screen.findByText(/50 kg x 5, 4$/)
     await userEvent.click(await bouton('Valider la série 1'))
     await bouton('Valider la série 2')
     expect(await duJour()).toMatchObject([{ exerciceId: 'exo', charge: 50, reps: 5, ordre: 1 }])
@@ -59,77 +73,74 @@ describe('Écran Séance', () => {
     await demarrer()
     await screen.findByRole('heading', { name: 'A1 Squat' })
     await screen.findByRole('heading', { name: 'A2 Saut' })
-    expect(screen.getByText(/^06\/01.* : 50 kg x 5, 4$/)).toBeDefined()
+    expect(screen.getByText(/50 kg x 5, 4$/)).toBeDefined()
+    expect(screen.queryByText(/première fois/i)).toBeNull() // rien à dire d'un exercice encore jamais fait
     await userEvent.click(screen.getAllByRole('button', { name: 'Plus : Reps' })[1]!)
-    await userEvent.click(await bouton('Valider le tour 1'))
-    await bouton('Valider le tour 2')
+    await userEvent.click(await bouton('Valider la série 1'))
+    await bouton('Valider la série 2')
     expect(await duJour()).toMatchObject([
       { exerciceId: 'exo', charge: 50, reps: 5, ordre: 1 },
       { exerciceId: 'saut', reps: 4, ordre: 2 },
     ])
     await userEvent.click(await bouton('Annuler'))
-    await bouton('Valider le tour 1')
+    await bouton('Valider la série 1')
     expect(await duJour()).toHaveLength(0)
   })
 
-  it('superset : une charge manquante bloque tout le tour, et l’exercice est nommé', async () => {
+  it('superset : une charge manquante bloque toute la série, et l’exercice est nommé', async () => {
     await base.exercices.add(exercice({ id: 'rowing', nom: 'Rowing' }))
     const prevus = (await base.modeles.get('m'))!.exercices
     await base.modeles.update('m', { exercices: prevus.with(1, { ...prevus[1]!, exerciceId: 'rowing' }) })
     await demarrer()
-    await userEvent.click(await bouton('Valider le tour 1'))
+    await userEvent.click(await bouton('Valider la série 1'))
     await screen.findByText("Indique d'abord la charge : Rowing")
     expect(await duJour()).toHaveLength(0)
   })
 
   it('un superset se crée et se défait pendant la séance', async () => {
     await separer()
-    render(<App base={base} />)
-    await userEvent.click(await bouton('Jambes'))
-    for (const attendu of ['Valider le tour 1', 'Valider la série 1']) {
+    await demarrer()
+    for (const titre of ['A1 Squat', 'Squat']) {
       await userEvent.click(await bouton(/Liste$/))
       await userEvent.click(await bouton('Modifier Squat'))
       await userEvent.click(await bouton('Superset avec le suivant'))
       await userEvent.click(await bouton('Fermer'))
-      await bouton(attendu)
+      await screen.findByRole('heading', { name: titre })
     }
   })
 
   it('échauffement : une étape au départ, validée une seule fois, même après fermeture', async () => {
     await base.modeles.update('m', { rappel: '3 min de vélo\n10 squats lents' })
     render(<App base={base} />)
-    await userEvent.dblClick(await bouton('Jambes'))
+    await userEvent.dblClick(await bouton('Commencer Jambes'))
     await screen.findByRole('heading', { name: 'Échauffement' })
-    await userEvent.click(await bouton('Échauffement fait')) // trop tôt : c'est un rebond du doigt
-    await attendre(DELAI_ANTI_REBOND)
+    await userEvent.click(await bouton("Valider l'échauffement")) // trop tôt : c'est un rebond du doigt
+    rebondPasse()
     expect(screen.getAllByRole('listitem').map((e) => e.textContent)).toEqual(['3 min de vélo', '10 squats lents'])
 
-    await userEvent.dblClick(await bouton('Échauffement fait'))
-    await bouton('Valider le tour 1')
+    await userEvent.dblClick(await bouton("Valider l'échauffement"))
+    await bouton('Valider la série 1')
     await attendre(50)
     expect(await duJour()).toHaveLength(0) // le second appui n'a pas validé une série par erreur
     expect(screen.queryByText(/chauffement/)).toBeNull()
 
     cleanup()
     render(<App base={base} />)
-    await bouton('Valider le tour 1')
+    await bouton('Valider la série 1')
     expect(screen.queryByText(/chauffement/)).toBeNull()
   })
 
-  it('échauffement : se tromper de séance ne laisse aucune trace', async () => {
-    await base.modeles.update('m', { rappel: '3 min de vélo' })
-    render(<App base={base} />)
-    await userEvent.click(await bouton('Jambes'))
+  it('départ : se tromper de séance ne laisse aucune trace', async () => {
+    await ouvrir()
     await userEvent.click(await bouton('Changer de séance'))
-    await bouton('Jambes')
+    await bouton('Commencer Jambes')
     expect(await base.seances.count()).toBe(1)
     expect(screen.queryByRole('status')).toBeNull()
   })
 
   it('les consignes sont ouvertes la première fois, fermées ensuite', async () => {
     await separer()
-    render(<App base={base} />)
-    await userEvent.click(await bouton('Jambes'))
+    await demarrer()
     await screen.findByRole('heading', { name: 'Squat' })
     const volet = () => screen.getByText('Consignes').closest('details')!
     expect(volet().open).toBe(false) // Squat : déjà fait
@@ -147,37 +158,37 @@ describe('Écran Séance', () => {
     await userEvent.click(await bouton('Modifier Squat'))
     await userEvent.click(await bouton('Noter chaque côté'))
     await userEvent.click(await bouton('Fermer'))
-    await screen.findByText('côté gauche')
-    await userEvent.click(await bouton('Valider le tour 1'))
-    await attendre(DELAI_ANTI_REBOND)
-    await userEvent.click(await bouton('Valider le tour 1, droite'))
-    await bouton('Valider le tour 2')
+    await screen.findByText('reps, côté gauche')
+    await userEvent.click(await bouton('Valider la série 1'))
+    rebondPasse()
+    await userEvent.click(await bouton('Valider la série 1, droite'))
+    await bouton('Valider la série 2')
     expect((await duJour()).map((s) => [s.exerciceId, s.cote])).toEqual([['exo', 'gauche'], ['saut', undefined], ['exo', 'droite']])
   })
 
-  it('un double appui involontaire ne note qu’un tour', async () => {
+  it('un double appui involontaire ne note qu’une fois', async () => {
     await demarrer()
-    await userEvent.dblClick(await bouton('Valider le tour 1'))
-    await bouton('Valider le tour 2')
+    await userEvent.dblClick(await bouton('Valider la série 1'))
+    await bouton('Valider la série 2')
     await attendre(50)
     expect(await duJour()).toHaveLength(2)
   })
 
   it('fermer l’app en pleine séance ne perd rien et reprend au bon exercice', async () => {
     await demarrer()
-    await userEvent.click(await bouton('Valider le tour 1'))
-    await bouton('Valider le tour 2')
+    await userEvent.click(await bouton('Valider la série 1'))
+    await bouton('Valider la série 2')
     cleanup()
     base.close()
     base = new BaseCran()
     render(<App base={base} />)
-    await bouton('Valider le tour 2')
+    await bouton('Valider la série 2')
     expect(await duJour()).toHaveLength(2)
   })
 
   it('corriger ou supprimer une série : 2 appuis, avec annulation', async () => {
     await demarrer()
-    await userEvent.click(await bouton('Valider le tour 1'))
+    await userEvent.click(await bouton('Valider la série 1'))
 
     await userEvent.click(await bouton(/^Série 1.*50 kg/))
     await userEvent.click(await bouton('Plus : Charge'))
@@ -187,10 +198,10 @@ describe('Écran Séance', () => {
 
     await userEvent.click(await bouton(/^Série 1.*50 kg/))
     await userEvent.click(await bouton('Supprimer la série'))
-    await bouton('Valider le tour 1') // seul Squat est à refaire
+    await bouton('Valider la série 1') // seul Squat est à refaire
     expect(await duJour()).toMatchObject([{ exerciceId: 'saut' }])
     await userEvent.click(await bouton('Annuler'))
-    await bouton('Valider le tour 2')
+    await bouton('Valider la série 2')
     expect(await duJour()).toHaveLength(2)
   })
 
@@ -199,18 +210,25 @@ describe('Écran Séance', () => {
     const charge = screen.getByRole('textbox', { name: 'Charge' })
     await userEvent.clear(charge)
     await userEvent.type(charge, '52,5')
-    await userEvent.click(await bouton('Valider le tour 1'))
-    await screen.findByText(/Record : Squat, 52,5 kg x 5/)
+    await userEvent.click(await bouton('Valider la série 1'))
+    await screen.findByText('Record : Squat, 52,5 kg x 5')
     expect((await duJour())[0]!.charge).toBe(52.5)
   })
 
   it('séance complète jusqu’à la fin', async () => {
     await demarrer()
-    for (const nom of ['Valider le tour 1', 'Valider le tour 2', 'Terminer la séance']) {
+    await userEvent.click(screen.getAllByRole('button', { name: 'Plus : Reps' })[0]!)
+    for (const nom of ['Valider la série 1', 'Valider la série 2', 'Terminer la séance']) {
       await userEvent.click(await bouton(nom))
-      await attendre(DELAI_ANTI_REBOND)
+      rebondPasse()
     }
-    await screen.findByText('Séance enregistrée : 4 séries.')
+    // La page de fin résume, sans rien terminer tant qu'on ne valide pas.
+    await screen.findByRole('heading', { name: 'Bien joué !' })
+    expect(screen.getByText('séries').parentElement!.textContent).toBe('4séries')
+    expect(screen.getByText('+1 rep')).toBeDefined() // Squat : 6 et 4 reps, contre 5 et 4
+    expect(await base.seances.filter((s) => !s.terminee).count()).toBe(1)
+    await userEvent.click(await bouton('Enregistrer la séance'))
+    await screen.findByText('Séance enregistrée.')
     expect(await base.seances.filter((s) => !s.terminee).count()).toBe(0)
   }, 10_000)
 })
@@ -218,15 +236,15 @@ describe('Écran Séance', () => {
 describe('Quitter une séance', () => {
   const commencer = async () => {
     await demarrer()
-    await userEvent.click(await bouton('Valider le tour 1'))
-    await bouton('Valider le tour 2')
+    await userEvent.click(await bouton('Valider la série 1'))
+    await bouton('Valider la série 2')
     await userEvent.click(await bouton('Quitter'))
   }
 
   it('sans aucune série : retour direct au choix, sans trace', async () => {
     await demarrer()
     await userEvent.click(await bouton('Quitter'))
-    await bouton('Jambes')
+    await bouton('Commencer Jambes')
     expect(await base.seances.count()).toBe(1)
   })
 
@@ -236,9 +254,9 @@ describe('Quitter une séance', () => {
     await userEvent.click(await bouton('Quitter'))
     await userEvent.click(await bouton(/^Faire une pause/))
     await screen.findByText('Séance en pause : Jambes.')
-    expect(screen.queryByRole('button', { name: 'Jambes' })).toBeNull() // une seule séance à la fois
+    expect(screen.queryByRole('button', { name: /Jambes/ })).toBeNull() // une seule séance à la fois
     await userEvent.click(await bouton('Reprendre la séance'))
-    await bouton('Valider le tour 2')
+    await bouton('Valider la série 2')
     expect(await duJour()).toHaveLength(2)
   })
 
@@ -250,37 +268,54 @@ describe('Quitter une séance', () => {
     expect([await base.seances.count(), (await duJour()).length]).toEqual([1, 0])
 
     await userEvent.click(await bouton('Annuler'))
-    await bouton('Valider le tour 2')
+    await bouton('Valider la série 2')
     expect(await duJour()).toEqual(avant)
   })
 })
 
-describe('Durée de la séance', () => {
-  beforeEach(() => void vi.useFakeTimers({ toFake: ['Date'] }))
-  afterEach(() => void vi.useRealTimers())
+describe('Heures de la séance', () => {
   const nouvelle = async () => (await base.seances.toArray()).find((s) => s.id !== J)!
+  const heure = (nom: string) => screen.findByLabelText(nom)
 
-  /** Commence à 18 h 05, note un tour à 18 h 40, puis termine au moment donné. */
-  async function terminerA(fin: Date) {
-    vi.setSystemTime(new Date(2026, 0, 12, 18, 5))
-    await demarrer()
-    vi.setSystemTime(new Date(2026, 0, 12, 18, 40))
-    await userEvent.click(await bouton('Valider le tour 1'))
-    await bouton('Valider le tour 2')
-    vi.setSystemTime(fin)
+  /** Commence, note une série, puis ouvre la page de fin. */
+  async function jusquaLaFin() {
+    await userEvent.click(await bouton('Commencer la séance'))
+    rebondPasse()
+    await userEvent.click(await bouton('Valider la série 1'))
+    await bouton('Valider la série 2')
     await userEvent.click(await bouton('Quitter'))
-    await userEvent.click(await bouton('Terminer et enregistrer'))
+    await userEvent.click(await bouton('Terminer la séance'))
+    rebondPasse()
   }
 
-  it('le début et la fin se notent tout seuls', async () => {
-    await terminerA(new Date(2026, 0, 12, 19, 12))
-    await screen.findByText('De 18 h 05 à 19 h 12, soit 1 h 07.')
-    expect(await nouvelle()).toMatchObject({ heureDebut: '18:05', heureFin: '19:12', terminee: true })
+  it('rien n’est noté tout seul : sans choix, pas d’heure ni de durée', async () => {
+    await ouvrir()
+    await jusquaLaFin()
+    expect(screen.getByText('durée').parentElement!.textContent).toBe('–durée')
+    await userEvent.click(await bouton('Enregistrer la séance'))
+    await screen.findByText('Séance enregistrée.')
+    const { heureDebut, heureFin, terminee } = await nouvelle()
+    expect([heureDebut, heureFin, terminee]).toEqual([undefined, undefined, true])
   })
 
-  it('séance oubliée et terminée le lendemain : elle s’arrête à la dernière série', async () => {
-    await terminerA(new Date(2026, 0, 13, 9, 0))
-    await screen.findByText('De 18 h 05 à 18 h 40, soit 35 min.')
+  it('arrivée choisie au départ, fin choisie à la fin : la durée en découle', async () => {
+    await ouvrir()
+    fireEvent.change(await heure("Heure d'arrivée"), { target: { value: '18:05' } })
+    await waitFor(async () => expect((await nouvelle()).heureDebut).toBe('18:05'))
+    await jusquaLaFin()
+    fireEvent.change(await heure('Fin'), { target: { value: '19:12' } })
+    await screen.findByText('1 h 07')
+    expect(await nouvelle()).toMatchObject({ heureDebut: '18:05', heureFin: '19:12', terminee: false })
+
+    await userEvent.click(await bouton('Revenir à la séance'))
+    await bouton('Valider la série 2') // rien n'était encore terminé
+  })
+
+  it('« Maintenant » remplit l’heure en un appui', async () => {
+    await ouvrir()
+    await userEvent.click(await bouton("Heure d'arrivée : maintenant"))
+    await waitFor(async () => expect((await nouvelle()).heureDebut).toMatch(/^\d\d:\d\d$/))
+    expect(screen.queryByRole('button', { name: /maintenant/ })).toBeNull()
   })
 })
 
@@ -296,7 +331,7 @@ describe('Accueil', () => {
   it('le jour d’une séance prévue, elle seule est proposée ; le reste est à un appui', async () => {
     vi.setSystemTime(new Date(2026, 0, 12)) // un lundi
     render(<App base={base} />)
-    await bouton('Lundi dos')
+    await bouton('Commencer Lundi dos')
     expect(screen.queryByRole('button', { name: 'Jambes' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Séance vide' })).toBeNull()
 

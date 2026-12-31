@@ -26,7 +26,7 @@ describe('Historique', () => {
   })
 
   it('filtre : seulement les séances et les séries de l’exercice', () => {
-    const mois = parMois(seances, series, 'exo')
+    const mois = parMois(seances, series, (s) => s.exerciceId === 'exo')
     expect(mois.flatMap((m) => m.seances.map((s) => s.seance.id))).toEqual(['soir', '2025-12-30'])
     expect(mois[0]!.seances[0]!.series).toHaveLength(1)
   })

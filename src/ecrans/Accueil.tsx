@@ -8,9 +8,9 @@ import { derniereSauvegarde, sauvegardeConseillee } from '../base/rappel'
 import { demarrerSeance, retablirSeance, type Depart } from '../base/seances'
 import { dateDuJour, parDate } from '../calculs/dates'
 import { formaterDate } from '../calculs/format'
-import { dureeEnMinutes, formaterDuree, formaterHeure } from '../calculs/heures'
 import { Dash } from '../composants/Dash'
 import { EditeurModele } from '../composants/EditeurModele'
+import { Icone } from '../composants/Icone'
 import { ImportFichier } from '../composants/ImportFichier'
 import { NOM, SIGNATURE } from '../marque'
 import type { ModeleSeance, Seance } from '../modele/types'
@@ -60,7 +60,6 @@ export function Accueil({ base, terminee, enPause, onReprendre, onDepart }: Prop
   const { modeles, seances, derniere, nombreExercices } = donnees
   // Une séance qu'on vient de terminer a pu être supprimée depuis l'historique.
   const finie = seances.find((s) => s.id === terminee?.id)
-  const duree = finie && dureeEnMinutes(finie)
   const avecSerieEnPlus = [...modeles, ...(derniere ? [derniere] : [])].some((s) =>
     s.exercices.some((e) => e.serieEnPlus),
   )
@@ -111,16 +110,7 @@ export function Accueil({ base, terminee, enPause, onReprendre, onDepart }: Prop
         )}
         {terminee && finie && (
           <div className="carte rangee" role="status">
-            <div className="pile serree">
-              <p>
-                Séance enregistrée : {terminee.nombre} série{terminee.nombre > 1 && 's'}.
-              </p>
-              {duree != null && (
-                <p className="discret">
-                  De {formaterHeure(finie.heureDebut!)} à {formaterHeure(finie.heureFin!)}, soit {formaterDuree(duree)}.
-                </p>
-              )}
-            </div>
+            <span>Séance enregistrée.</span>
             <button
               onClick={async () => {
                 await base.seances.update(finie.id, { terminee: false })
@@ -205,14 +195,23 @@ export function Accueil({ base, terminee, enPause, onReprendre, onDepart }: Prop
                 Autres choix
               </button>
             )}
-            {proposees === prevues && <h2>Aujourd'hui</h2>}
+            {proposees.length > 1 && <h2>{proposees === prevues ? "Aujourd'hui" : 'Choisis ta séance'}</h2>}
             {proposees.map((m) => (
               <button
                 key={m.id}
                 className={proposees.length === 1 ? 'principal' : 'modele'}
                 onClick={() => demarrer({ ...m, modeleId: m.id })}
               >
-                {m.nom}
+                {proposees.length === 1 ? (
+                  <>
+                    <span className="precision">Commencer</span> {m.nom}
+                  </>
+                ) : (
+                  <>
+                    {m.nom}
+                    <Icone nom="suivant" />
+                  </>
+                )}
               </button>
             ))}
             {modeles.length === 0 && (

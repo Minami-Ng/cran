@@ -4,9 +4,8 @@ import { formaterNombre } from '../calculs/format'
 interface Props {
   nom: string
   valeur: number | undefined
+  /** Sous le nombre : l'unité et ce qu'il faut noter, par exemple « kg par haltère ». */
   unite: string
-  /** Rappel affiché sous la valeur, par exemple « poids d'un haltère ». */
-  aide?: string
   pas: number
   min: number
   entier?: boolean
@@ -14,7 +13,7 @@ interface Props {
 }
 
 /** Une valeur modifiable par boutons - et +, ou au clavier numérique en touchant le nombre. */
-export function Compteur({ nom, valeur, unite, aide, pas, min, entier, onChange }: Props) {
+export function Compteur({ nom, valeur, unite, pas, min, entier, onChange }: Props) {
   // Texte en cours de frappe ; null quand le champ n'est pas en cours de modification.
   const [texte, setTexte] = useState<string | null>(null)
   const affiche = texte ?? (valeur === undefined ? '' : formaterNombre(valeur))
@@ -37,22 +36,18 @@ export function Compteur({ nom, valeur, unite, aide, pas, min, entier, onChange 
         −
       </button>
       <label>
-        <span className="valeur">
-          <input
-            aria-label={nom}
-            inputMode={entier ? 'numeric' : 'decimal'}
-            autoComplete="off"
-            placeholder="?"
-            value={affiche}
-            style={{ width: `${Math.max(1, affiche.length) + 0.4}ch` }}
-            onFocus={(e) => e.target.select()}
-            onChange={(e) => saisir(e.target.value)}
-            onBlur={() => setTexte(null)}
-            onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-          />
-          <span className="unite">{unite}</span>
-        </span>
-        {aide && <span className="discret petit">{aide}</span>}
+        <input
+          aria-label={nom}
+          inputMode={entier ? 'numeric' : 'decimal'}
+          autoComplete="off"
+          placeholder="?"
+          value={affiche}
+          onFocus={(e) => e.target.select()}
+          onChange={(e) => saisir(e.target.value)}
+          onBlur={() => setTexte(null)}
+          onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+        />
+        <span className="unite">{unite}</span>
       </label>
       <button type="button" aria-label={`Plus : ${nom}`} onClick={() => ajuster(pas)}>
         +

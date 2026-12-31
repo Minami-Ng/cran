@@ -13,7 +13,7 @@ import { ImportFichier } from '../composants/ImportFichier'
 import { PoidsDuCorps } from '../composants/PoidsDuCorps'
 import type { Exercice, ModeleSeance } from '../modele/types'
 
-type Feuille = 'seances' | 'exercices' | 'poids' | { modele: ModeleSeance } | { exercice: Exercice }
+type Feuille = 'seances' | 'exercices' | 'poids' | { modele: ModeleSeance } | { exercice: Exercice; nouveau?: boolean }
 
 export function Reglages({ base }: { base: BaseCran }) {
   const [feuille, setFeuille] = useState<Feuille | null>(null)
@@ -79,10 +79,11 @@ export function Reglages({ base }: { base: BaseCran }) {
       return (
         <ChoixExercice
           base={base}
-          titre="Mes exercices"
+          titre="Exercices"
           exercices={programme.exercices}
           onChoix={(exercice) => setFeuille({ exercice })}
           onCree={() => {}}
+          onApercu={(exercice) => setFeuille({ exercice, nouveau: true })}
           onFermer={() => setFeuille(null)}
         />
       )
@@ -94,6 +95,7 @@ export function Reglages({ base }: { base: BaseCran }) {
       <FormulaireExercice
         base={base}
         exercice={feuille.exercice}
+        nouveau={feuille.nouveau}
         onEnregistre={() => setFeuille('exercices')}
         onFermer={() => setFeuille('exercices')}
       />
@@ -113,7 +115,7 @@ export function Reglages({ base }: { base: BaseCran }) {
             <span className="discret">{programme?.modeles.length}</span>
           </button>
           <button className="ligne" onClick={() => setFeuille('exercices')}>
-            <span>Mes exercices</span>
+            <span>Exercices</span>
             <span className="discret">{programme?.exercices.length}</span>
           </button>
           <button className="ligne" onClick={() => setFeuille('poids')}>

@@ -1,14 +1,20 @@
 :root {
   color-scheme: dark;
-  --fond: #121212;
-  --carte: #1e1e1e;
-  --bord: #444;
-  --texte: #f2f2f2;
-  --discret: #b3b3b3;
-  --accent: #9fe1cb;
-  --sur-accent: #04342c;
-  --alerte: #f5b3b3;
-  --courbe: #2fb48c; /* plus soutenu que l'accent : une ligne fine doit garder sa couleur */
+  /* Les couleurs de Dash. Orange : agir, ou un progrès. Bleu : choisir, se repérer. */
+  --fond: #0d1424;
+  --carte: #18223c;
+  --bouton: #233054;
+  --appui: #2f3f6b;
+  --bord: #3a4a78;
+  --trait: #263253;
+  --texte: #f4f6ff;
+  --discret: #aab6d3;
+  --action: #ff8a3d;
+  --sur-action: #1d0f00;
+  --bleu: #7aabff;
+  --bleu-plein: #1f5fdc;
+  --alerte: #ffa3a3;
+  --courbe: #4d90ff;
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
   font-size: 16px;
   line-height: 1.4;
@@ -31,14 +37,14 @@ p {
 }
 
 h1 {
-  font-size: 1.6rem;
-  font-weight: 600;
+  font-size: 1.7rem;
+  font-weight: 700;
   line-height: 1.2;
 }
 
 h2 {
-  font-size: 1.2rem;
-  font-weight: 600;
+  font-size: 1.15rem;
+  font-weight: 700;
 }
 
 h3 {
@@ -103,6 +109,11 @@ h3 {
   text-wrap: balance;
 }
 
+/* Page de fin : on défile un peu plutôt que de réduire Dash à un trait. */
+.feuille > .pile.defile > .dash {
+  min-height: 72px;
+}
+
 .dash img {
   flex: 1 1 0;
   width: 100%;
@@ -127,11 +138,18 @@ h3 {
 
 /* Plusieurs séances au choix : boutons plus sobres, tous visibles d'un coup. */
 .modele {
+  display: flex;
   min-height: 56px;
-  border-color: var(--accent);
-  color: var(--accent);
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
   font-size: 1.15rem;
   font-weight: 600;
+  text-align: left;
+}
+
+.modele .icone {
+  color: var(--action);
 }
 
 .pile {
@@ -176,9 +194,9 @@ button,
   min-height: 48px;
   min-width: 48px;
   padding: 8px 14px;
-  border: 1px solid var(--bord);
-  border-radius: 12px;
-  background: var(--carte);
+  border: 0;
+  border-radius: 14px;
+  background: var(--bouton);
   color: var(--texte);
   font: inherit;
   text-align: center;
@@ -194,31 +212,49 @@ button,
 
 button:active,
 .bouton:active {
-  background: #333;
+  background: var(--appui);
 }
 
 button:disabled {
-  color: #777;
+  color: #7483a8;
 }
 
 :focus-visible,
 .bouton:focus-within {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--bleu);
   outline-offset: 2px;
 }
 
 .principal {
   min-height: 68px;
-  border: 0;
-  border-radius: 16px;
-  background: var(--accent);
-  color: var(--sur-accent);
+  border-radius: 20px;
+  background: var(--action);
+  color: var(--sur-action);
   font-size: 1.3rem;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .principal:active {
-  background: #7fcdb3;
+  background: #e8702a;
+}
+
+/* Petite ligne dans un gros bouton : « Commencer », ou le nom de l'exercice suivant. */
+.precision {
+  display: block;
+  overflow: hidden;
+  font-size: 0.95rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.icone {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .danger {
@@ -226,18 +262,24 @@ button:disabled {
 }
 
 .lien {
-  border: 0;
   background: none;
 }
 
-button[aria-pressed='true'],
+button[aria-pressed='true'] {
+  background: var(--bleu-plein);
+  color: #fff;
+}
+
+button[aria-pressed='true'] .discret {
+  color: inherit;
+}
+
 button[aria-current='step'] {
-  border-color: var(--accent);
+  box-shadow: inset 0 0 0 2px var(--bleu);
 }
 
 /* En haut de la séance : utile, mais discret. */
 .navigation button {
-  border-color: transparent;
   background: none;
   color: var(--discret);
 }
@@ -247,25 +289,50 @@ button[aria-current='step'] {
 }
 
 .navigation button:not(.etendu, .mot) {
+  display: grid;
+  place-items: center;
   padding: 0;
-  font-size: 1.8rem;
-  line-height: 1;
 }
 
 .navigation button:disabled {
   visibility: hidden;
 }
 
+/* Un trait par exercice : ce qui est fait, et où l'on en est. */
+.avancement {
+  display: flex;
+  gap: 4px;
+}
+
+.avancement span {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--bouton);
+}
+
+.avancement .fait {
+  background: var(--courbe);
+}
+
+.avancement .ici {
+  background: var(--action);
+}
+
 /* Superset : une carte par exercice. Tout est resserré pour que deux exercices tiennent sans défiler. */
 .carte.exercice {
-  padding: 10px 14px;
+  padding: 12px;
 }
 
 .resume {
   display: block;
-  min-height: 48px;
-  padding: 2px 0;
+  padding: 0;
   text-decoration: none;
+}
+
+/* Toucher la cible ouvre les consignes. */
+summary.resume {
+  min-height: 48px;
 }
 
 .resume .cible,
@@ -277,7 +344,7 @@ button[aria-current='step'] {
 
 summary.resume .cible::before {
   content: '▸ ';
-  color: var(--accent);
+  color: var(--bleu);
 }
 
 details[open] > summary.resume .cible::before {
@@ -285,15 +352,8 @@ details[open] > summary.resume .cible::before {
 }
 
 .carte.exercice .compteur {
-  margin-top: 4px;
-}
-
-.carte.exercice .compteur button {
-  height: 52px;
-}
-
-.carte.exercice .compteur label {
-  min-height: 52px;
+  margin-top: 8px;
+  background: none;
 }
 
 .duo {
@@ -304,45 +364,19 @@ details[open] > summary.resume .cible::before {
 
 .duo .compteur {
   grid-template-columns: 48px minmax(0, 1fr) 48px;
-  gap: 0;
-}
-
-.duo .valeur {
-  flex-direction: column;
-  align-items: center;
-  gap: 0;
-}
-
-.duo .valeur input {
-  font-size: 1.6rem;
-  text-align: center;
-}
-
-.duo .unite {
-  font-size: 0.8rem;
-  line-height: 1;
 }
 
 .centre {
   text-align: center;
 }
 
-.carte.exercice .series {
-  margin-top: 6px;
-  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
-}
-
-.carte.exercice .series button {
-  padding: 4px 8px;
-}
-
 .en-superset {
   padding-left: 8px;
-  border-left: 3px solid var(--accent);
+  border-left: 3px solid var(--courbe);
 }
 
 .etapes {
-  margin: 0;
+  margin: 8px 0 0;
   padding: 0;
   list-style: none;
   font-size: 1.15rem;
@@ -350,7 +384,7 @@ details[open] > summary.resume .cible::before {
 
 .etapes li {
   padding: 12px 0;
-  border-top: 1px solid #333;
+  border-top: 1px solid var(--trait);
 }
 
 .puces {
@@ -362,20 +396,36 @@ details[open] > summary.resume .cible::before {
 .puces button {
   flex: 1 1 auto; /* passe à la ligne plutôt que de couper un texte long */
   white-space: nowrap;
-  color: var(--discret);
+  color: var(--texte);
 }
 
 .puces button[aria-pressed='true'] {
-  color: var(--accent);
+  color: #fff;
 }
 
 .puces button.danger {
   color: var(--alerte);
 }
 
-/* Trois filtres par ligne, sur deux lignes : tout est visible sans faire glisser. */
+/* Une seule ligne qui glisse jusqu'aux bords : le filtre coupé montre qu'il y en a d'autres. */
+.filtres {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  margin: 0 -16px;
+  padding: 0 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.filtres::-webkit-scrollbar {
+  display: none;
+}
+
 .filtres button {
-  flex: 1 0 30%;
+  flex: none;
+  padding: 8px 14px;
+  border-radius: 24px;
 }
 
 .ligne {
@@ -388,31 +438,67 @@ details[open] > summary.resume .cible::before {
   font-variant-numeric: tabular-nums;
 }
 
+.ligne .icone {
+  color: var(--discret);
+}
+
+.ligne .fini .icone {
+  color: inherit;
+}
+
 .ligne .discret {
   flex: none;
 }
 
-/* Séries du jour, sur deux colonnes : six séries tiennent sans défiler. */
+/* Séries du jour : celles qui sont faites, puis les places qui restent. */
 .series {
-  margin-top: 8px;
+  margin-top: 12px;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
 }
 
-.series button {
+/* Quatre séries : deux par ligne, plutôt qu'une toute seule en dessous. */
+.series:has(> :nth-child(4):last-child) {
+  grid-template-columns: 1fr 1fr;
+}
+
+.series > * {
   display: flex;
+  min-height: 52px;
   flex-direction: column;
-  padding: 6px 12px;
+  justify-content: center;
+  padding: 4px 10px;
+  border-radius: 12px;
   text-align: left;
   font-variant-numeric: tabular-nums;
 }
 
+.series .a-venir {
+  align-items: center;
+  border: 1px dashed var(--bord);
+  color: var(--discret);
+}
+
+.series .prochaine {
+  border: 2px solid var(--action);
+  color: var(--action);
+  font-weight: 700;
+}
+
 .series .ajout {
   align-items: center;
-  justify-content: center;
-  border-style: dashed;
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--bord);
   color: var(--discret);
+}
+
+.carte.exercice .series {
+  margin-top: 8px;
+}
+
+.carte.exercice .series:empty {
+  display: none;
 }
 
 /* Textes */
@@ -430,12 +516,28 @@ details[open] > summary.resume .cible::before {
 
 .repere {
   display: inline-block;
-  min-width: 1.8em;
-  color: var(--accent);
+  min-width: 1.6em;
+  color: var(--bleu);
+  font-weight: 700;
 }
 
 .cible {
-  margin-top: 6px;
+  margin-top: 4px;
+}
+
+.entete > span {
+  display: block;
+}
+
+.info .mieux {
+  display: block;
+}
+
+.fini {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--bleu);
 }
 
 .derniere {
@@ -446,8 +548,8 @@ details[open] > summary.resume .cible::before {
 }
 
 .carte {
-  padding: 12px 14px;
-  border-radius: 12px;
+  padding: 14px;
+  border-radius: 18px;
   background: var(--carte);
 }
 
@@ -455,7 +557,7 @@ details[open] > summary.resume .cible::before {
   white-space: pre-wrap; /* garde les retours à la ligne */
 }
 
-.defile > .carte {
+.defile:not(.pile) > .carte {
   margin-bottom: 12px;
 }
 
@@ -474,13 +576,21 @@ summary {
   display: grid;
   grid-template-columns: 72px minmax(0, 1fr) 72px;
   align-items: center;
-  gap: 8px;
+  border-radius: 18px;
+  background: var(--carte);
 }
 
 .compteur button {
-  height: 60px;
+  height: 64px;
   padding: 0;
+  border-radius: 18px;
+  color: var(--bleu);
   font-size: 1.8rem;
+}
+
+.duo .compteur button {
+  height: 56px;
+  border-radius: 14px;
 }
 
 .compteur label {
@@ -488,31 +598,37 @@ summary {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 60px; /* toucher à côté du chiffre ouvre aussi le clavier */
+  align-self: stretch; /* toucher à côté du chiffre ouvre aussi le clavier */
 }
 
-.valeur {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-}
-
-.valeur input {
+.compteur input {
+  max-width: 100%;
   padding: 0;
   border: 0;
   border-radius: 6px;
   background: none;
   color: var(--texte);
   font: inherit;
-  font-size: 2.3rem;
-  font-weight: 600;
+  font-size: 2.1rem;
+  font-weight: 700;
   line-height: 1.1;
-  text-align: right;
+  text-align: center;
   font-variant-numeric: tabular-nums;
 }
 
+.duo .compteur input {
+  font-size: 1.7rem;
+}
+
+.compteur input::placeholder {
+  color: var(--discret);
+}
+
 .unite {
-  font-size: 1.2rem;
+  color: var(--discret);
+  font-size: 0.8rem;
+  line-height: 1.15;
+  text-align: center;
 }
 
 .champ {
@@ -520,10 +636,128 @@ summary {
   min-height: 48px;
   padding: 10px 14px;
   border: 1px solid var(--bord);
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--carte);
   color: var(--texte);
   font: inherit;
+}
+
+.champ::placeholder {
+  color: var(--discret);
+}
+
+/* Heure choisie à la main : toute la carte ouvre l'horloge du téléphone. */
+.heure {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.heure label {
+  flex: 1;
+  min-height: 48px;
+}
+
+.cadran {
+  position: relative;
+  display: block;
+}
+
+.cadran input {
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  background: none;
+  color: var(--texte);
+  font: inherit;
+  font-size: 1.5rem;
+  font-weight: 700;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.cadran input.vide {
+  color: transparent;
+}
+
+.cadran input + span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: flex;
+  align-items: center;
+  color: var(--discret);
+  pointer-events: none;
+}
+
+.cadran input:focus + span {
+  display: none;
+}
+
+.cadran input.vide:focus {
+  color: var(--texte);
+}
+
+.cadran input::-webkit-date-and-time-value {
+  text-align: left;
+}
+
+.cadran input::-webkit-calendar-picker-indicator {
+  display: none;
+}
+
+/* Deux cartes côte à côte. */
+.paire {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.paire .heure {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+
+/* Fin de séance : trois grands chiffres. */
+.chiffres {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.chiffres .carte {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 6px;
+  text-align: center;
+}
+
+.chiffres strong {
+  font-size: 1.6rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.etiquettes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.etiquettes span {
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: var(--carte);
+}
+
+.etiquettes strong {
+  color: var(--action);
+  white-space: nowrap;
 }
 
 /* iPhone : sans cela, les champs de date et d'heure débordent et centrent leur texte. */
@@ -559,7 +793,8 @@ summary {
 }
 
 .mieux {
-  color: var(--accent);
+  color: var(--action);
+  font-weight: 700;
 }
 
 .sous-titre {
@@ -611,11 +846,11 @@ summary {
 }
 
 .grille {
-  stroke: #333;
+  stroke: var(--trait);
 }
 
 .curseur {
-  stroke: #777;
+  stroke: var(--discret);
 }
 
 .ligne-courbe,
@@ -655,7 +890,7 @@ summary {
 .records th,
 .records td {
   padding: 9px 0;
-  border-top: 1px solid #333;
+  border-top: 1px solid var(--trait);
   font-weight: 400;
   text-align: left;
 }
@@ -679,18 +914,23 @@ summary {
 .onglets {
   flex: none;
   display: flex;
-  border-top: 1px solid #2c2c2c;
+  border-top: 1px solid var(--trait);
 }
 
 .onglets button {
-  flex: 1 1 auto; /* quatre noms de longueurs différentes : la place va à ceux qui en ont besoin */
-  padding: 8px 4px;
-  border: 0;
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 4px 6px;
   border-radius: 0;
   background: none;
   color: var(--discret);
+  font-size: 0.75rem;
 }
 
 .onglets button[aria-current='page'] {
-  color: var(--accent);
+  color: var(--bleu);
+  font-weight: 700;
 }

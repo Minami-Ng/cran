@@ -44,10 +44,10 @@ describe('Dash', () => {
     expect(dash(8, 0).scene).toBe('etirement')
   })
 
-  it('bondit en fin de séance, sauf quand il change d’étape', () => {
-    expect(dash(7, 0, { vientDeFinir: true }).scene).toBe('bond')
+  it('s’étire après une séance, sauf quand il change d’étape', () => {
+    expect(dash(7, 0, { vientDeFinir: true }).scene).toBe('etirement')
     expect(dash(6, 0, { vientDeFinir: true })).toEqual({ scene: 'piste', phrase: 'Dash passe à la piste.' })
-    expect(dash(1, 0, { vientDeFinir: true }).scene).toBe('bond')
+    expect(dash(1, 0, { vientDeFinir: true }).scene).toBe('etirement')
   })
 
   it('ne taquine ni après une longue pause, ni après un abandon', () => {

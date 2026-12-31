@@ -23,7 +23,7 @@ beforeEach(async () => {
   base = new BaseCran()
   await base.exercices.bulkAdd([
     exercice({ nom: 'Squat' }),
-    exercice({ id: 'rowing', nom: 'Rowing' }),
+    exercice({ id: 'rowing', nom: 'Rowing', groupe: 'dos', autresGroupes: ['biceps'] }),
     exercice({ id: 'pompe', nom: 'Pompes', typeCharge: 'sans-charge' }),
   ])
   await base.seances.bulkAdd([seance(A, { nom: 'Jambes' }), seance(B, { nom: 'Mixte' })])
@@ -45,13 +45,28 @@ describe('Historique', () => {
     await screen.findByRole('heading', { name: 'Janvier 2026' })
     await bouton(/^Mixte.*Mardi 13 · 1 exercice, 1 série$/)
     await bouton(/^Jambes.*1 exercice, 2 séries$/)
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Filtrer par exercice' }), 'Squat')
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Filtrer les séances' }), 'Squat')
     await bouton(/^50 kg x 5, 4.*Mardi 6 · Jambes$/)
     expect(screen.queryByRole('button', { name: /Mixte/ })).toBeNull()
   })
 
+  it('filtre par muscle, principal ou non, et par nom de séance', async () => {
+    const selection = () => screen.getByRole('combobox', { name: 'Filtrer les séances' })
+    await cliquer('Bras') // le rowing fait aussi travailler les biceps
+    await bouton(/^Mixte/)
+    expect(screen.queryByRole('button', { name: /^Jambes.*séries/ })).toBeNull()
+
+    await userEvent.selectOptions(selection(), 'seance:Jambes')
+    await bouton(/^Jambes.*séries/)
+    expect(screen.queryByRole('button', { name: /^Mixte/ })).toBeNull()
+    await cliquer('Dos')
+    await screen.findByText('Aucune séance avec ces filtres.')
+    await cliquer('Tous')
+    await bouton(/^Jambes.*séries/)
+  })
+
   it('corriger une série : enregistré tout de suite, avec annulation', async () => {
-    await cliquer(/^Jambes/)
+    await cliquer(/^Jambes.+/)
     await cliquer(/^Série 2/)
     await userEvent.dblClick(await bouton('Plus : Charge'))
     await waitFor(async () => expect(await base.series.get('a2')).toMatchObject({ charge: 55, reps: 4 }))
@@ -60,7 +75,7 @@ describe('Historique', () => {
   })
 
   it('supprimer une série demande un second appui, et un rebond du doigt ne compte pas', async () => {
-    await cliquer(/^Jambes/)
+    await cliquer(/^Jambes.+/)
     await cliquer(/^Série 2/)
     await userEvent.dblClick(await bouton('Supprimer la série'))
     const confirmer = await bouton('Oui, supprimer')
@@ -73,7 +88,7 @@ describe('Historique', () => {
 
   it('une ancienne série d’échauffement peut redevenir une série normale', async () => {
     await base.series.update('a1', { echauffement: true })
-    await cliquer(/^Jambes/)
+    await cliquer(/^Jambes.+/)
     await cliquer(/^Échauffement.*50 kg x 5/)
     await cliquer('Échauffement')
     await waitFor(async () => expect((await base.series.get('a1'))!.echauffement).toBe(false))
@@ -81,16 +96,16 @@ describe('Historique', () => {
   })
 
   it('ajouter une série oubliée, puis un exercice oublié', async () => {
-    await cliquer(/^Jambes/)
+    await cliquer(/^Jambes.+/)
     await cliquer('Ajouter une série : Squat')
-    await cliquer('Ajouter la série')
+    await cliquer('Valider la série')
     await waitFor(async () => expect(await base.series.where('exerciceId').equals('exo').count()).toBe(3))
 
     await cliquer('Ajouter un exercice oublié')
     await cliquer('Pompes')
     await cliquer('Moins : Reps')
     await new Promise((ok) => setTimeout(ok, DELAI_ANTI_REBOND))
-    await cliquer('Ajouter la série')
+    await cliquer('Valider la série')
     await screen.findByText('Pompes : série ajoutée')
     expect(await base.series.where('exerciceId').equals('pompe').toArray()).toMatchObject([{ seanceId: A, reps: 7, ordre: 4 }])
     expect((await base.seances.get(A))!.exercices.map((e) => e.exerciceId)).toContain('pompe')
@@ -102,19 +117,19 @@ describe('Historique', () => {
       serie(A, { exerciceId: 'fente', charge: 10, reps: 8, cote: 'gauche', ordre: 3 }),
       serie(A, { exerciceId: 'fente', charge: 10, reps: 8, cote: 'droite', ordre: 4 }),
     ])
-    await cliquer(/^Jambes/)
+    await cliquer(/^Jambes.+/)
     await cliquer('Ajouter une série : Fente')
-    await userEvent.dblClick(await bouton('Ajouter la série, gauche'))
-    const droite = await bouton('Ajouter la série, droite')
+    await userEvent.dblClick(await bouton('Valider la série, gauche'))
+    const droite = await bouton('Valider la série, droite')
     await new Promise((ok) => setTimeout(ok, DELAI_ANTI_REBOND))
     await userEvent.click(droite)
-    await waitFor(() => expect(screen.queryByRole('button', { name: /^Ajouter la série/ })).toBeNull())
+    await waitFor(() => expect(screen.queryByRole('button', { name: /^Valider la série/ })).toBeNull())
     const fentes = await base.series.where('exerciceId').equals('fente').sortBy('ordre')
     expect(fentes.map((s) => s.cote)).toEqual(['gauche', 'droite', 'gauche', 'droite'])
   })
 
   it('changer la date, sauf pour une date future', async () => {
-    await cliquer(/^Jambes/)
+    await cliquer(/^Jambes.+/)
     const date = await screen.findByLabelText('Date')
     fireEvent.change(date, { target: { value: '2025-12-30' } })
     await waitFor(async () => expect((await base.seances.get(A))!.date).toBe('2025-12-30'))
@@ -126,8 +141,8 @@ describe('Historique', () => {
   })
 
   it('noter ou corriger les heures donne la durée', async () => {
-    await cliquer(/^Jambes/)
-    fireEvent.change(await screen.findByLabelText('Début'), { target: { value: '18:05' } })
+    await cliquer(/^Jambes.+/)
+    fireEvent.change(await screen.findByLabelText('Arrivée'), { target: { value: '18:05' } })
     fireEvent.change(screen.getByLabelText('Fin'), { target: { value: '19:12' } })
     await screen.findByText(/Mardi 6 janvier 2026 · 1 h 07/)
     await cliquer('Fermer')
@@ -135,7 +150,7 @@ describe('Historique', () => {
   })
 
   it('supprimer une séance : confirmation, puis ses séries partent aussi', async () => {
-    await cliquer(/^Jambes/)
+    await cliquer(/^Jambes.+/)
     await cliquer('Supprimer cette séance')
     await screen.findByText(/Supprimer cette séance et ses 2 séries/)
     expect(defiler).toHaveBeenCalled()
@@ -147,12 +162,13 @@ describe('Historique', () => {
   })
 })
 
-it('une séance oubliée la veille se signale et se termine en un appui', async () => {
+it('une séance oubliée la veille se signale et se termine depuis l’écran Séance', async () => {
   await base.seances.add(seance('2026-01-20', { nom: 'Oubliée', terminee: false, exercices: [{ exerciceId: 'exo', series: 3, cibleMin: 5, cibleMax: 5 }] }))
   await base.series.add(serie('2026-01-20', { charge: 50, reps: 5 }))
   await cliquer('Séance')
   await screen.findByText(/^Séance commencée le 20\/01/)
   await cliquer('Terminer')
-  await screen.findByText('Séance enregistrée : 1 série.')
+  await cliquer('Enregistrer la séance')
+  await screen.findByText('Séance enregistrée.')
   expect(dateDuJour()).not.toBe('2026-01-20')
 })

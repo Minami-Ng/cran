@@ -1,5 +1,4 @@
 import { dateDuJour } from '../calculs/dates'
-import { heureDe } from '../calculs/heures'
 import type { ExerciceDeSeance, Exercice, Seance, Serie } from '../modele/types'
 import { problemeDate, problemeSerie } from '../modele/validation'
 import type { BaseCran } from './base'
@@ -18,12 +17,10 @@ export async function demarrerSeance(base: BaseCran, depart: Depart): Promise<vo
   const { nom, exercices, rappel, modeleId, semaineSansMatch = false } = depart
   await base.transaction('rw', base.seances, async () => {
     if (await seanceEnCours(base)) return
-    const maintenant = Date.now()
     await base.seances.add({
       id: crypto.randomUUID(),
       date: dateDuJour(),
-      creeLe: maintenant,
-      heureDebut: heureDe(maintenant),
+      creeLe: Date.now(),
       nom,
       rappel,
       modeleId,
@@ -43,28 +40,14 @@ async function seanceEnCours(base: BaseCran): Promise<Seance | undefined> {
   return ouvertes.sort((a, b) => (a.creeLe ?? 0) - (b.creeLe ?? 0)).at(-1)
 }
 
-/** Plus d'une heure sans rien noter : la séance était finie, mais on a oublié de la terminer. */
-const OUBLI = 3_600_000
-
-/** Heures de début et de fin. Une séance terminée après coup s'arrête à sa dernière série. */
-function heuresDe(seance: Seance, series: Serie[]): Pick<Seance, 'heureDebut' | 'heureFin'> {
-  const maintenant = Date.now()
-  const derniere = Math.max(0, ...series.map((s) => s.faiteLe ?? 0))
-  const oubliee = maintenant - derniere > OUBLI
-  const heureDebut = seance.heureDebut ?? (seance.creeLe ? heureDe(seance.creeLe) : undefined)
-  // Séance commencée avec une ancienne version et terminée un autre jour : l'heure de fin est inconnue.
-  if (!derniere && seance.date !== dateDuJour()) return { heureDebut }
-  return { heureDebut, heureFin: heureDe(derniere && oubliee ? derniere : maintenant) }
-}
-
 /** Termine la séance. Une séance sans aucune série est supprimée. Renvoie le nombre de séries. */
 export async function terminerSeance(base: BaseCran, seanceId: string): Promise<number> {
   return base.transaction('rw', base.seances, base.series, async () => {
     const seance = await base.seances.get(seanceId)
-    const series = await base.series.where('seanceId').equals(seanceId).toArray()
-    if (!seance || series.length === 0) await base.seances.delete(seanceId)
-    else await base.seances.update(seanceId, { terminee: true, ...heuresDe(seance, series) })
-    return series.length
+    const nombre = await base.series.where('seanceId').equals(seanceId).count()
+    if (!seance || nombre === 0) await base.seances.delete(seanceId)
+    else await base.seances.update(seanceId, { terminee: true })
+    return nombre
   })
 }
 
