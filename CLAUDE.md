@@ -249,7 +249,7 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 - [x] 2. Modèle de données, calculs et tests
 - [x] 3. Écran Séance avec une première séance, sauvegarde JSON, en local sur PC
 - [x] 4. GitHub, mise en ligne, installation sur iPhone
-- [ ] 5. Création et modification de séances dans l'app, autres modèles : fait. Import de l'historique : en attente des notes
+- [x] 5. Création et modification de séances dans l'app, autres modèles, import de l'historique (fichiers privés)
 - [x] 6. Progression et records
 - [x] 7. Historique, réglages, export CSV, rappel de sauvegarde, finitions
 
