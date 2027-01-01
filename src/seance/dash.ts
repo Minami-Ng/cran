@@ -1,5 +1,5 @@
 import { ecartEnJours } from '../calculs/dates'
-import type { DateJour, Seance } from '../modele/types'
+import type { DateJour, ModeleSeance, Seance } from '../modele/types'
 import { seancesDuJour, semaineOrganisee } from './duJour'
 
 /** La préparation de Dash avance avec le nombre de séances terminées. Elle ne recule jamais, même après une pause. */
@@ -28,7 +28,7 @@ export const etapeDe = (terminees: number) => ETAPES.find((e) => terminees >= e.
 
 interface Situation {
   seances: Pick<Seance, 'date' | 'terminee'>[]
-  modeles: { nom: string }[]
+  modeles: Pick<ModeleSeance, 'nom' | 'jour'>[]
   aujourdhui: DateJour
   /** On vient d'enregistrer une séance. */
   vientDeFinir?: boolean

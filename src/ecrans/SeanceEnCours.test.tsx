@@ -42,7 +42,7 @@ afterEach(async () => {
 /** L'accueil, puis la page de départ. Le délai évite que le second appui passe pour un rebond du doigt. */
 async function ouvrir() {
   render(<App base={base} />)
-  await userEvent.click(await bouton('Commencer Jambes'))
+  await userEvent.click(await bouton(/Commencer Jambes$/))
   await screen.findByRole('heading', { name: 'Jambes' })
   rebondPasse()
 }
@@ -112,7 +112,7 @@ describe('Écran Séance', () => {
   it('échauffement : une étape au départ, validée une seule fois, même après fermeture', async () => {
     await base.modeles.update('m', { rappel: '3 min de vélo\n10 squats lents' })
     render(<App base={base} />)
-    await userEvent.dblClick(await bouton('Commencer Jambes'))
+    await userEvent.dblClick(await bouton(/Commencer Jambes$/))
     await screen.findByRole('heading', { name: 'Échauffement' })
     await userEvent.click(await bouton("Valider l'échauffement")) // trop tôt : c'est un rebond du doigt
     rebondPasse()
@@ -133,7 +133,7 @@ describe('Écran Séance', () => {
   it('départ : se tromper de séance ne laisse aucune trace', async () => {
     await ouvrir()
     await userEvent.click(await bouton('Quitter'))
-    await bouton('Commencer Jambes')
+    await bouton(/Commencer Jambes$/)
     expect(await base.seances.count()).toBe(1)
     expect(screen.queryByRole('status')).toBeNull()
   })
@@ -228,7 +228,7 @@ describe('Écran Séance', () => {
     expect(screen.getByText('+1 rep')).toBeDefined() // Squat : 6 et 4 reps, contre 5 et 4
     expect(await base.seances.filter((s) => !s.terminee).count()).toBe(1)
     await userEvent.click(await bouton('Enregistrer la séance'))
-    await screen.findByText('Séance enregistrée.')
+    await screen.findByText('Séance enregistrée')
     expect(await base.seances.filter((s) => !s.terminee).count()).toBe(0)
   }, 10_000)
 })
@@ -244,7 +244,7 @@ describe('Quitter une séance', () => {
   it('sans aucune série : retour direct au choix, sans trace', async () => {
     await demarrer()
     await userEvent.click(await bouton('Quitter'))
-    await bouton('Commencer Jambes')
+    await bouton(/Commencer Jambes$/)
     expect(await base.seances.count()).toBe(1)
   })
 
@@ -253,9 +253,9 @@ describe('Quitter une séance', () => {
     await userEvent.click(await bouton('Continuer la séance'))
     await userEvent.click(await bouton('Quitter'))
     await userEvent.click(await bouton(/^Faire une pause/))
-    await screen.findByText('Séance en pause : Jambes.')
-    expect(screen.queryByRole('button', { name: /Jambes/ })).toBeNull() // une seule séance à la fois
-    await userEvent.click(await bouton('Reprendre la séance'))
+    await bouton('En pause · 2 séries Reprendre Jambes')
+    expect(screen.queryByRole('button', { name: /Commencer|Autre séance/ })).toBeNull() // une seule séance à la fois
+    await userEvent.click(await bouton(/Reprendre Jambes$/))
     await bouton('Valider la série 2')
     expect(await duJour()).toHaveLength(2)
   })
@@ -293,7 +293,7 @@ describe('Heures de la séance', () => {
     await jusquaLaFin()
     expect(screen.getByText('durée').parentElement!.textContent).toBe('–durée')
     await userEvent.click(await bouton('Enregistrer la séance'))
-    await screen.findByText('Séance enregistrée.')
+    await screen.findByText('Séance enregistrée')
     const { heureDebut, heureFin, terminee } = await nouvelle()
     expect([heureDebut, heureFin, terminee]).toEqual([undefined, undefined, true])
   })
@@ -434,42 +434,5 @@ describe('« Changer » sur l’exercice', () => {
     await userEvent.click(await bouton('Valider la série 2'))
     await bouton(/^Exercice suivant Saut/)
     expect(screen.queryByRole('button', { name: 'Changer Squat' })).toBeNull()
-  })
-})
-
-describe('Accueil', () => {
-  beforeEach(async () => {
-    vi.useFakeTimers({ toFake: ['Date'] })
-    await base.modeles.bulkAdd(
-      ['Lundi dos', 'Jeudi bras'].map((nom) => ({ id: nom, nom, exercices: [{ exerciceId: 'exo', series: 1, cibleMin: 5, cibleMax: 5 }] })),
-    )
-  })
-  afterEach(() => void vi.useRealTimers())
-
-  it('le jour d’une séance prévue, elle seule est proposée ; le reste est à un appui', async () => {
-    vi.setSystemTime(new Date(2026, 0, 12)) // un lundi
-    render(<App base={base} />)
-    await bouton('Commencer Lundi dos')
-    expect(screen.queryByRole('button', { name: 'Jambes' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Séance vide' })).toBeNull()
-    await bouton('Créer une séance') // toujours visible
-
-    await userEvent.click(await bouton('Autres choix'))
-    for (const nom of ['Jambes', 'Jeudi bras', 'Séance vide']) expect(await bouton(nom)).toBeDefined()
-  })
-
-  it('une séance créée un jour déjà prévu se voit tout de suite', async () => {
-    vi.setSystemTime(new Date(2026, 0, 12)) // un lundi
-    render(<App base={base} />)
-    await userEvent.click(await bouton('Créer une séance'))
-    await userEvent.type(await screen.findByRole('textbox', { name: 'Nom de la séance' }), 'Gainage')
-    await userEvent.click(await bouton('Terminé'))
-    await bouton('Gainage')
-  })
-
-  it('un jour sans séance prévue, toutes les séances restent visibles', async () => {
-    vi.setSystemTime(new Date(2026, 0, 16)) // un vendredi
-    render(<App base={base} />)
-    for (const nom of ['Jambes', 'Lundi dos', 'Jeudi bras']) expect(await bouton(nom)).toBeDefined()
   })
 })

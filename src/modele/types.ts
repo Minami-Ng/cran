@@ -6,6 +6,9 @@ export type DateJour = string
 /** Heure du téléphone, au format HH:MM. */
 export type Heure = string
 
+export const JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'] as const
+export type Jour = (typeof JOURS)[number]
+
 export type TypeCharge =
   | 'barre'
   | 'barre-guidee'
@@ -59,13 +62,15 @@ export interface ExercicePrevu {
   chargeDepart?: number
   /** Superset : l'exercice suivant s'enchaîne sans repos (A1 puis A2), sur la même page. */
   enchaineAvecSuivant?: boolean
-  /** Vrai si l'exercice gagne une série quand « Semaine sans match » est activé au démarrage. */
+  /** Vrai si l'exercice gagne une série quand « Sans match » est choisi sur la page de départ. */
   serieEnPlus?: boolean
 }
 
 export interface ModeleSeance {
   id: string
   nom: string
+  /** Jour où cette séance est proposée. Absent : lu au début du nom (« Lundi dos »). Null : aucun jour, c'est choisi. */
+  jour?: Jour | null
   /** Échauffement, une étape par ligne. Il se valide une fois, avant le premier exercice. */
   rappel?: string
   exercices: ExercicePrevu[]

@@ -4,8 +4,10 @@ import type { BaseCran } from '../base/base'
 import { NOM_NOUVEAU, enregistrerModele, jamaisRemplie, nettoyerModele } from '../base/programme'
 import type { Exercice, ExercicePrevu, ModeleSeance } from '../modele/types'
 import { ajouter, deplacer, remplacer, reperes } from '../seance/deroulement'
+import { jourDe } from '../seance/duJour'
 import { ChoixExercice } from './ChoixExercice'
 import { Compteur } from './Compteur'
+import { ChoixJour } from './MesJours'
 import { Suppression } from './Suppression'
 
 interface Props {
@@ -109,6 +111,12 @@ export function EditeurModele(props: Props) {
             }}
           />
         </label>
+        {duProgramme && (
+          <div className="pile serree">
+            <span>Jour où l'app la propose, si tu veux</span>
+            <ChoixJour nom="Jour de la séance" jour={jourDe(modele)} onChange={(jour) => modifier({ jour })} />
+          </div>
+        )}
         <div className="pile serree">
           {prevus.map((prevu, i) => {
             const exercice = exercices.get(prevu.exerciceId)

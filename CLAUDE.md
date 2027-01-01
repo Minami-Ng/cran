@@ -107,8 +107,8 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 - Un modèle s'enregistre à chaque changement. Retirer un exercice s'annule ; supprimer un modèle se confirme, et ne
   touche jamais aux séances déjà notées.
 - Un exercice utilisé quelque part ne se supprime pas. Deux exercices ne peuvent pas porter le même nom.
-- « Sans match : +1 série » se choisit à la main sur l'accueil, à chaque départ, et ne concerne que les exercices réglés
-  pour cela. « Refaire la dernière » repart toujours du nombre de séries normal.
+- « Sans match : +1 série » se choisit à la main sur la page de départ, à chaque fois, et ne concerne que les exercices réglés
+  pour cela : sans eux, le choix n'apparaît pas. « Refaire la dernière » repart toujours du nombre de séries normal.
 
 ## Progression et records (étape 6)
 - Onglet « Progression », en trois vues : « Résumé », « Exercices » et « Records » (voir plus bas, 02/01/2027). Toucher un
@@ -161,9 +161,6 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 - Écran d'exercice : le nom, la cible sur une ligne, la dernière fois s'il y en a une, les séries (faites, puis à venir),
   les compteurs et le bouton. Ne rien écrire quand il n'y a rien à dire (jamais « première fois avec cet exercice »).
 - Consigne, tempo et explication du RIR sont dans le volet « Consignes », ouvert seulement la première fois.
-- Accueil : une séance dont le nom commence par le jour (« Lundi dos ») est seule proposée ce jour-là
-  (`src/seance/duJour.ts`). Les autres, la séance vide, « refaire la dernière » et « sans match » sont sous
-  « Autres choix ».
 - Réglages : l'état de l'appareil ne s'affiche que s'il y a un problème ; l'export CSV est dans un volet.
 
 ## Superset, sortie, durée (31/12/2026)
@@ -195,8 +192,7 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
   pointes ; bleu électrique et orange, comme l'app (l'orange a remplacé le jaune fluo le 31/12/2026). Jamais de gros muscles, et son corps ne change pas.
 - Ce que Dash fait et dit : `src/seance/dash.ts`. Son décor suit le nombre de séances terminées et ne recule jamais :
   échauffement, piste (6), compétition (24), podium (60). Page de fin : il bondit. Séance du jour faite : il s'étire.
-- Jour de repos : il dort. C'est un jour sans séance à son nom si les modèles portent des jours (« Lundi dos »), sinon le
-  lendemain d'une séance.
+- Jour de repos : il dort. C'est un jour sans séance prévue si au moins une séance a un jour, sinon le lendemain d'une séance.
 - Il taquine un peu (« La tortue s'est entraînée aujourd'hui. Je dis ça, je dis rien. »), les jours prévus seulement.
   Jamais après 14 jours de pause, ni après un abandon, ni pendant une série.
 - Dessin : `outils/dash.mjs` (articulations, scènes, icône). `node outils/images.mjs` fabrique les fichiers.
@@ -207,10 +203,10 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 
 ## Modifier ses séances (31/12/2026)
 - L'accueil sert à choisir une séance ou à en créer une, jamais à modifier : pas de crayon à côté des séances. « Créer une
-  séance » y est toujours visible, et en gros bouton orange tant qu'il n'y a aucune séance.
+  séance » y est sous « Autre séance », et en gros bouton orange tant qu'il n'y a aucune séance.
 - On touche une séance, puis « Quitter » (à gauche) ou « Modifier » (à droite), en haut de la page de départ. « Modifier »
-  change le nom, les exercices et l'échauffement, dans le programme et dans la séance ouverte (`modifierSeanceOuverte`).
-- Séance vide, ou « refaire la dernière » si elle diffère du programme : « Modifier » ne vaut que pour cette fois, et l'éditeur
+  change le nom, le jour, les exercices et l'échauffement, dans le programme et dans la séance ouverte (`modifierSeanceOuverte`).
+- Séance libre, ou « refaire la dernière » si elle diffère du programme : « Modifier » ne vaut que pour cette fois, et l'éditeur
   le dit.
 - Le même éditeur reste dans Réglages > « Mes séances ». « Remplacer » garde la place et la cible, pas la charge ni la consigne.
 - Une séance est un plan : on ne crée pas de copie pour un exercice changé. Pendant la séance, « Changer », à côté du nom de
@@ -252,6 +248,20 @@ Calculs dans `src/calculs/vueEnsemble.ts`, affichage dans `src/composants/Resume
   séance d'avant, avec sa date (« depuis 01/02/25 »). Sans cela, rien ne s'afficherait après une pause.
 - **Records** : la meilleure série de chaque exercice, par famille, et les anciens records sans date. « Battus récemment »
   montre ceux des 3 derniers mois avec le gain (au plus un par exercice et par séance). Pas de filtre « Records » ailleurs.
+
+## Accueil et jours (02/01/2027)
+- De haut en bas : la date, la phrase de Dash, la semaine, les messages, les séances. En bas, le gros bouton.
+- Chaque séance peut avoir un jour (`jour` du modèle), choisi dans « Modifier » ou pour toutes d'un coup dans « Mes jours »
+  (accueil tant qu'aucun jour n'est choisi, puis Réglages > « Mes séances »). Sans choix, le jour est lu au début du nom
+  (« Lundi dos ») ; `null` = aucun jour, c'est voulu. Le calcul est dans `src/seance/duJour.ts`.
+- Jour prévu : une seule séance en orange. Deux séances le même jour : celle qui attend depuis le plus longtemps, ce qui fait
+  alterner A et B. Jour de repos : pas de bouton orange, mais « Prochaine séance ». Séance du jour faite : les autres sont
+  repliées sous « Faire une autre séance ». Une seule séance sans jour : elle a le bouton orange tous les jours.
+- Sous chaque séance : son jour et la dernière fois qu'elle a été faite. Une ancienne séance sans modèle est reconnue à son nom.
+- La semaine : plein = fait, pointillé = prévu, cercle = aujourd'hui. Un jour prévu puis sauté redevient neutre.
+- « Autre séance » regroupe les départs rares : refaire la dernière, séance libre, créer une séance.
+- Page de départ : « Au programme » montre les exercices et leurs séries, sans avoir à ouvrir « Modifier ».
+- Dash garde une taille fixe dans l'en-tête. Le nom de l'app et sa signature n'y sont que dans une app vide.
 
 ## Exemples de calcul attendus (fictifs)
 | Série | Résultat |

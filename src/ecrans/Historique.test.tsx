@@ -331,6 +331,6 @@ it('une séance oubliée la veille se signale et se termine depuis l’écran S�
   await screen.findByText(/^Séance commencée le 20\/01/)
   await cliquer('Terminer')
   await cliquer('Enregistrer la séance')
-  await screen.findByText('Séance enregistrée.')
+  await screen.findByText('Séance enregistrée')
   expect(dateDuJour()).not.toBe('2026-01-20')
 })

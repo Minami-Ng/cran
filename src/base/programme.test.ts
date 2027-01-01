@@ -12,7 +12,7 @@ import {
   supprimerExercice,
 } from './programme'
 import { ajouterContenu, exporter, lireFichier } from './sauvegarde'
-import { demarrerSeance, terminerSeance } from './seances'
+import { choisirSansMatch, demarrerSeance, terminerSeance } from './seances'
 
 const J = '2026-01-06'
 let base: BaseCran
@@ -122,19 +122,26 @@ describe('Modèles', () => {
 
 describe('Semaine sans match', () => {
   const series = async () => (await base.seances.toArray()).at(-1)!.exercices.map((e) => e.series)
+  const sansMatch = async (oui: boolean) =>
+    choisirSansMatch(base, (await base.seances.filter((s) => !s.terminee).first())!, oui)
 
   it('ajoute une série aux seuls exercices prévus pour cela', async () => {
-    await demarrerSeance(base, { ...modele(), semaineSansMatch: true })
+    await demarrerSeance(base, modele())
+    await sansMatch(true)
     expect(await series()).toEqual([4, 2])
+    await sansMatch(false)
+    expect(await series()).toEqual([3, 2])
   })
 
   it('« refaire la dernière » ne garde pas la série en plus, et ne l’ajoute pas deux fois', async () => {
     await base.seances.add(seance(J))
-    await demarrerSeance(base, { ...modele(), semaineSansMatch: true })
+    await demarrerSeance(base, modele())
+    await sansMatch(true)
     const premiere = (await base.seances.filter((s) => !s.terminee).first())!
     await terminerSeance(base, premiere.id)
-    const lancer = async (semaineSansMatch: boolean) => {
-      await demarrerSeance(base, { ...premiere, semaineSansMatch })
+    const lancer = async (oui: boolean) => {
+      await demarrerSeance(base, premiere)
+      await sansMatch(oui)
       const s = (await base.seances.filter((x) => !x.terminee).first())!
       await terminerSeance(base, s.id)
       return s.exercices.map((e) => e.series)

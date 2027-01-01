@@ -39,7 +39,7 @@ it('app vide : créer une séance et un exercice, puis noter la première série
   await cliquer('Plus : Séries')
   await waitFor(async () => expect((await base.modeles.toArray())[0]).toMatchObject({ nom: 'Bras', exercices: [{ series: 4 }] }))
   await cliquer('Terminé')
-  await cliquer('Commencer Bras')
+  await cliquer(/Commencer Bras$/)
   await screen.findByRole('heading', { name: 'Bras' })
   await new Promise((ok) => setTimeout(ok, DELAI_ANTI_REBOND))
   await cliquer('Commencer la séance')
@@ -75,7 +75,7 @@ it('« Modifier » dans la séance ouverte : remplacer un exercice garde sa plac
   const enregistres = async () => (await base.modeles.get('m'))!.exercices
   render(<App base={base} />)
   expect(screen.queryByRole('button', { name: /^Modifier/ })).toBeNull() // rien de tout cela sur l'accueil
-  await cliquer('Commencer Jambes')
+  await cliquer(/Commencer Jambes$/)
   await cliquer('Modifier')
   await cliquer(/^A Squat/)
   await cliquer('Remplacer')
@@ -92,7 +92,7 @@ it('« Modifier » dans la séance ouverte : remplacer un exercice garde sa plac
   await waitFor(async () => expect((await base.seances.toArray())[0]?.exercices).toEqual(await enregistres()))
   await cliquer('Terminé')
   await cliquer('Quitter')
-  await bouton('Commencer Jambes')
+  await bouton(/Commencer Jambes$/)
   expect(await base.seances.count()).toBe(0)
 })
 
@@ -104,9 +104,9 @@ it('changer le nom depuis la séance ouverte vaut aussi pour les prochaines fois
     exercices: [{ exerciceId: 'exo', series: 3, cibleMin: 5, cibleMax: 5, serieEnPlus: true }],
   })
   render(<App base={base} />)
-  await cliquer('Autres choix')
-  await cliquer('Sans match : +1 série')
-  await cliquer('Commencer Jambes')
+  await cliquer(/Commencer Jambes$/)
+  await cliquer(/^Sans match : \+1 série/)
+  await waitFor(async () => expect((await bouton(/^Sans match/)).getAttribute('aria-pressed')).toBe('true'))
   await cliquer('Modifier')
   const nom = await screen.findByRole('textbox', { name: 'Nom de la séance' })
   await userEvent.clear(nom)
@@ -118,16 +118,16 @@ it('changer le nom depuis la séance ouverte vaut aussi pour les prochaines fois
   expect((await base.seances.toArray())[0]).toMatchObject({ nom: 'Bas du corps', exercices: [{ series: 4, serieAjoutee: true }] })
 
   await cliquer('Quitter')
-  await bouton('Commencer Bas du corps')
+  await bouton(/Commencer Bas du corps$/)
 })
 
-it('une séance vide se nomme et se remplit sans toucher au programme', async () => {
+it('une séance libre se nomme et se remplit sans toucher au programme', async () => {
   await base.exercices.add(exercice({ nom: 'Squat' }))
   await base.modeles.add({ id: 'm', nom: 'Jambes', exercices: [{ exerciceId: 'exo', series: 3, cibleMin: 5, cibleMax: 5 }] })
   const avant = await base.modeles.toArray()
   render(<App base={base} />)
-  await cliquer('Autres choix')
-  await cliquer('Séance vide')
+  await cliquer('Autre séance')
+  await cliquer(/^Séance libre/)
   await cliquer('Modifier')
   await screen.findByText(/Pour cette fois seulement/)
   expect(screen.queryByRole('button', { name: 'Supprimer du programme' })).toBeNull()
@@ -148,7 +148,7 @@ it('supprimer du programme depuis la séance ouverte ramène à l’accueil, san
   await base.exercices.add(exercice({ nom: 'Squat' }))
   await base.modeles.add({ id: 'm', nom: 'Jambes', exercices: [{ exerciceId: 'exo', series: 3, cibleMin: 5, cibleMax: 5 }] })
   render(<App base={base} />)
-  await cliquer('Commencer Jambes')
+  await cliquer(/Commencer Jambes$/)
   await cliquer('Modifier')
   await cliquer('Supprimer du programme')
   await cliquer('Oui, supprimer du programme')

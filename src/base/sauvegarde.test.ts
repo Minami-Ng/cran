@@ -15,7 +15,7 @@ const tout = async () => {
 beforeEach(async () => {
   base = new BaseCran()
   await base.exercices.add(exercice({ alias: ['Élévation'], objectif: { charge: 30, quantite: 5 } }))
-  await base.modeles.add({ id: 'm', nom: 'Modèle', exercices: [{ exerciceId: 'exo', series: 3, cibleMin: 5, cibleMax: 5 }] })
+  await base.modeles.add({ id: 'm', nom: 'Modèle', jour: 'jeudi', exercices: [{ exerciceId: 'exo', series: 3, cibleMin: 5, cibleMax: 5 }] })
   await base.seances.add(seance(J, { note: 'Bonne séance', terminee: false }))
   await base.series.bulkAdd([serie(J, { charge: 22.5, reps: 5 }), serie(J, { reps: 8, note: 'texte d’origine' })])
   await base.pesees.add({ date: J, valeur: 70 })
@@ -65,6 +65,7 @@ describe('Sauvegarde', () => {
     ['élément incorrect', '{"app":"cran","format":1,"pesees":[{"date":"hier","valeur":70}]}', 'pesees'],
     ['heure impossible', `{"app":"cran","format":1,"seances":[{"id":"a","date":"${J}","nom":"A","terminee":true,"exercices":[],"heureFin":"25:00"}]}`, 'seances'],
     ['objectif impossible', '{"app":"cran","format":1,"exercices":[{"id":"a","nom":"A","alias":[],"groupe":"","typeCharge":"barre","mesure":"reps","parCote":false,"pas":2.5,"objectif":{"charge":100}}]}', 'exercices'],
+    ['jour inconnu', '{"app":"cran","format":1,"modeles":[{"id":"a","nom":"A","jour":"demain","exercices":[]}]}', 'modeles'],
     ['doublon', `{"app":"cran","format":1,"pesees":[{"date":"${J}","valeur":70},{"date":"${J}","valeur":71}]}`, 'doublon'],
   ])('refuse un fichier incorrect : %s', (_nom, texte, message) => {
     expect(() => lireFichier(texte)).toThrow(message)

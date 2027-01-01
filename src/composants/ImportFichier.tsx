@@ -34,7 +34,14 @@ const compter = (c: Contenu): Bilan => ({
   references: c.references.length,
 })
 
-export function ImportFichier({ base, libelle }: { base: BaseCran; libelle: string }) {
+interface Props {
+  base: BaseCran
+  libelle: string
+  /** Après un premier import, qui compte comme une sauvegarde. */
+  onImporte?: () => void
+}
+
+export function ImportFichier({ base, libelle, onImporte }: Props) {
   const [contenu, setContenu] = useState<Contenu | null>(null)
   const [seancesActuelles, setSeancesActuelles] = useState(0)
   const [confirmer, setConfirmer] = useState(false)
@@ -62,6 +69,7 @@ export function ImportFichier({ base, libelle }: { base: BaseCran; libelle: stri
       if (exercices === 0 && seances === 0) {
         setMessage({ texte: `Importé : ${decrire(await ajouterContenu(base, lu))}.` })
         noterSauvegarde() // le fichier contient tout ce qu'il y a dans l'app
+        onImporte?.()
       } else {
         setSeancesActuelles(seances)
         setContenu(lu)

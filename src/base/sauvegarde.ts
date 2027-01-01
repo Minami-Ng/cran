@@ -1,6 +1,6 @@
 import { NOM } from '../marque'
 import { TYPES_CHARGE } from '../modele/typesCharge'
-import type { Exercice, ModeleSeance, Pesee, Reference, Seance, Serie } from '../modele/types'
+import { JOURS, type Exercice, type ModeleSeance, type Pesee, type Reference, type Seance, type Serie } from '../modele/types'
 import { problemeSerie } from '../modele/validation'
 import type { BaseCran } from './base'
 
@@ -68,6 +68,7 @@ const CONTROLES: Record<NomTable, (o: Objet) => boolean> = {
   modeles: (o) =>
     estTexte(o.id) &&
     estTexte(o.nom) &&
+    (o.jour === undefined || o.jour === null || (JOURS as readonly unknown[]).includes(o.jour)) &&
     estTexteOuAbsent(o.rappel) &&
     Array.isArray(o.exercices) &&
     o.exercices.every(estPrevu),

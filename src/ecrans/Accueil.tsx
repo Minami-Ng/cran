@@ -7,15 +7,25 @@ import { creerModele, jamaisRemplie } from '../base/programme'
 import { derniereSauvegarde, sauvegardeConseillee } from '../base/rappel'
 import { demarrerSeance, retablirSeance, type Depart } from '../base/seances'
 import { dateDuJour, parDate } from '../calculs/dates'
-import { formaterDate } from '../calculs/format'
+import { formaterDate, formaterDateCourante } from '../calculs/format'
+import { AutreSeance } from '../composants/AutreSeance'
 import { Dash } from '../composants/Dash'
 import { EditeurModele } from '../composants/EditeurModele'
 import { Icone } from '../composants/Icone'
 import { ImportFichier } from '../composants/ImportFichier'
+import { MesJours } from '../composants/MesJours'
+import { Semaine } from '../composants/Semaine'
 import { NOM, SIGNATURE } from '../marque'
+import { avecMajuscule } from '../modele/groupes'
 import type { ModeleSeance, Seance } from '../modele/types'
 import { dashDuJour } from '../seance/dash'
-import { seancesDuJour } from '../seance/duJour'
+import {
+  seancesAuChoix,
+  semaineEnCours,
+  semaineOrganisee,
+  texteProchaine,
+  type SeanceAuChoix,
+} from '../seance/duJour'
 
 interface Props {
   base: BaseCran
@@ -34,85 +44,110 @@ interface Props {
 const aInstaller = () =>
   /iPhone|iPad/.test(navigator.userAgent) && !window.matchMedia('(display-mode: standalone)').matches
 
-/** Écran d'ouverture quand aucune séance n'est en cours. */
+const compter = (nombre: number, mot: string) => `${nombre} ${mot}${nombre > 1 ? 's' : ''}`
+
+/** Écran d'ouverture quand aucune séance n'est en cours : où j'en suis cette semaine, et quoi faire maintenant. */
 export function Accueil({ base, terminee, enPause, onReprendre, onDepart }: Props) {
   const [creation, setCreation] = useState<ModeleSeance | null>(null)
-  const [semaineSansMatch, setSemaineSansMatch] = useState(false)
-  const [autresChoix, setAutresChoix] = useState(false)
+  const [feuille, setFeuille] = useState<'autre' | 'jours' | null>(null)
+  /** Une fois la séance du jour faite, les autres sont repliées. */
+  const [depliee, setDepliee] = useState(false)
   const [sauvegarde, setSauvegarde] = useState(derniereSauvegarde)
   const [echec, setEchec] = useState(false)
   const donnees = useLiveQuery(async () => {
-    const [modeles, seances, nombreExercices] = await Promise.all([
+    const [modeles, seances, nombreExercices, seriesEnPause] = await Promise.all([
       base.modeles.orderBy('nom').toArray(),
       base.seances.orderBy('date').toArray(),
       base.exercices.count(),
+      enPause ? base.series.where('seanceId').equals(enPause.id).count() : 0,
     ])
     const derniere = seances
       .filter((s) => s.exercices.length > 0)
       .sort(parDate)
       .at(-1)
-    return { modeles: modeles.filter((m) => !jamaisRemplie(m)), seances, derniere, nombreExercices }
-  }, [base])
+    return { modeles: modeles.filter((m) => !jamaisRemplie(m)), seances, derniere, nombreExercices, seriesEnPause }
+  }, [base, enPause?.id])
   if (!donnees) return <main className="ecran" />
 
-  const { modeles, seances, derniere, nombreExercices } = donnees
+  const { modeles, seances, derniere, nombreExercices, seriesEnPause } = donnees
+  const aujourdhui = dateDuJour()
   // Une séance qu'on vient de terminer a pu être supprimée depuis l'historique.
   const finie = seances.find((s) => s.id === terminee?.id)
-  const avecSerieEnPlus = [...modeles, ...(derniere ? [derniere] : [])].some((s) =>
-    s.exercices.some((e) => e.serieEnPlus),
-  )
   const appVide = nombreExercices === 0 && modeles.length === 0
-  const prevues = seancesDuJour(modeles, dateDuJour())
+
+  async function demarrer(depart: Depart) {
+    // Demande au navigateur de ne pas effacer les données pour gagner de la place.
+    void navigator.storage?.persist?.()
+    await demarrerSeance(base, depart)
+    onDepart()
+  }
+  const creer = async () => {
+    setFeuille(null)
+    setCreation(await creerModele(base))
+  }
+
   if (creation) {
     return (
       <EditeurModele
         base={base}
         modele={creation}
-        onFermer={async () => {
-          // La nouvelle séance doit se voir, même si une autre est prévue ce jour-là.
-          if (prevues.length > 0 && (await base.modeles.get(creation.id))) setAutresChoix(true)
+        onFermer={() => {
+          // La nouvelle séance doit se voir, même si la séance du jour est déjà faite.
+          setDepliee(true)
           setCreation(null)
         }}
       />
     )
   }
-  const creer = async () => setCreation(await creerModele(base))
-  // Sans aucune séance, créer devient l'action principale, en gros bouton.
-  const sansSeance = modeles.length === 0
-  const boutonCreer = sansSeance ? (
-    <button className="principal" onClick={creer}>
-      Créer une séance
-    </button>
-  ) : (
-    <button className="avec-icone" onClick={creer}>
-      <Icone nom="plus" taille={20} /> Créer une séance
-    </button>
-  )
+  if (feuille === 'jours') return <MesJours base={base} onFermer={() => setFeuille(null)} />
+  if (feuille === 'autre') {
+    return <AutreSeance derniere={derniere} onDepart={demarrer} onCreer={creer} onFermer={() => setFeuille(null)} />
+  }
+
   const dash = dashDuJour({
     seances,
     modeles,
-    aujourdhui: dateDuJour(),
+    aujourdhui,
     vientDeFinir: finie !== undefined,
     muet: appVide || enPause !== null || (terminee !== null && !finie),
   })
-  const proposees = prevues.length > 0 && !autresChoix ? prevues : modeles
-
-  async function demarrer(depart: Depart) {
-    // Demande au navigateur de ne pas effacer les données pour gagner de la place.
-    void navigator.storage?.persist?.()
-    await demarrerSeance(base, { ...depart, semaineSansMatch })
-    onDepart()
-  }
+  const faite = seances.some((s) => s.terminee && s.date === aujourdhui)
+  const organisee = semaineOrganisee(modeles)
+  const choix = seancesAuChoix(modeles, seances, aujourdhui, faite)
+  const premiere = choix[0]
+  // Prévue aujourd'hui, ou seule de son espèce : elle a droit au gros bouton.
+  const proposee = !faite && premiere && (premiere.dans === 0 || (choix.length === 1 && !organisee)) ? premiere : null
+  const prochaine = !proposee && premiere && premiere.dans !== null ? premiere : null
+  const autres = choix.filter((c) => c !== proposee && c !== prochaine)
+  const ouvrir = (c: SeanceAuChoix) => demarrer({ ...c.modele, modeleId: c.modele.id })
+  const boutonAutre = (
+    <button className="avec-icone" onClick={() => setFeuille('autre')}>
+      <Icone nom="plus" taille={20} /> Autre séance
+    </button>
+  )
 
   return (
-    <main className="ecran accueil">
-      <div className="defile pile">
+    <main className="ecran">
+      {appVide ? (
         <div>
           <h1>{NOM}</h1>
           <p className="discret" lang="en">
             {SIGNATURE}
           </p>
         </div>
+      ) : (
+        <>
+          <header className="tete">
+            <div>
+              <h1>{avecMajuscule(formaterDateCourante(aujourdhui, aujourdhui))}</h1>
+              {dash.phrase && <p className="discret">{dash.phrase}</p>}
+            </div>
+            <Dash scene={dash.scene} />
+          </header>
+          <Semaine jours={semaineEnCours(modeles, seances, aujourdhui)} />
+        </>
+      )}
+      <div className="defile pile">
         {terminee?.nombre === 0 && (
           <p className="carte" role="status">
             Séance vide, non enregistrée.
@@ -133,7 +168,12 @@ export function Accueil({ base, terminee, enPause, onReprendre, onDepart }: Prop
         )}
         {terminee && finie && (
           <div className="carte rangee" role="status">
-            <span>Séance enregistrée.</span>
+            <span>
+              <strong>Séance enregistrée</strong>{' '}
+              <span className="discret petit ligne-seule">
+                {finie.nom} : {compter(terminee.nombre, 'série')}
+              </span>
+            </span>
             <button
               onClick={async () => {
                 await base.seances.update(finie.id, { terminee: false })
@@ -144,14 +184,13 @@ export function Accueil({ base, terminee, enPause, onReprendre, onDepart }: Prop
             </button>
           </div>
         )}
-        {enPause && <p className="discret">Séance en pause : {enPause.nom}.</p>}
         {sauvegardeConseillee(seances, sauvegarde) && (
           <div className="carte rangee">
             <span>
               {echec
                 ? "La sauvegarde n'a pas pu être créée."
                 : sauvegarde
-                  ? `Dernière sauvegarde : le ${formaterDate(dateDuJour(new Date(sauvegarde)), dateDuJour())}.`
+                  ? `Dernière sauvegarde : le ${formaterDate(dateDuJour(new Date(sauvegarde)), aujourdhui)}.`
                   : "Tes séances n'ont pas encore été sauvegardées."}
             </span>
             <button
@@ -176,72 +215,96 @@ export function Accueil({ base, terminee, enPause, onReprendre, onDepart }: Prop
           </div>
         )}
         {appVide && (
-          <p className="discret">
-            Voici Dash, le lièvre qui a perdu contre la tortue. Cette fois, il s'entraîne. Toi aussi : crée ta première
-            séance, avec un nom et tes exercices. Si tu as déjà un fichier de programme, importe-le.
-          </p>
+          <>
+            <p className="discret">
+              Voici Dash, le lièvre qui a perdu contre la tortue. Cette fois, il s'entraîne. Toi aussi : crée ta première
+              séance, avec un nom et tes exercices. Si tu as déjà un fichier de programme, importe-le.
+            </p>
+            <Dash {...dash} />
+          </>
         )}
-        <Dash {...dash} />
+        {!enPause && !appVide && (
+          <>
+            {choix.length > 1 && !organisee && (
+              <button className="ligne seance" onClick={() => setFeuille('jours')}>
+                <span className="etendu">
+                  <span className="nom">Choisir mes jours</span>{' '}
+                  <span className="discret petit">Pour que l'app te propose la bonne séance</span>
+                </span>
+                <Icone nom="suivant" taille={20} />
+              </button>
+            )}
+            {prochaine && (
+              <section className="pile serree">
+                <h2 className="rubrique">Prochaine séance</h2>
+                <LigneSeance
+                  choix={prochaine}
+                  detail={`${texteProchaine(prochaine.dans!, aujourdhui)} · ${compter(prochaine.modele.exercices.length, 'exercice')}`}
+                  onChoix={ouvrir}
+                />
+              </section>
+            )}
+            {(!faite || depliee) && (
+              <section className="pile serree">
+                {autres.length > 0 && (
+                  <h2 className="rubrique">{proposee || prochaine ? 'Mes autres séances' : 'Choisis ta séance'}</h2>
+                )}
+                {autres.map((c) => (
+                  <LigneSeance key={c.modele.id} choix={c} detail={c.detail} onChoix={ouvrir} />
+                ))}
+                {boutonAutre}
+              </section>
+            )}
+          </>
+        )}
       </div>
 
-      <div className="bas pile">
-        {enPause ? (
-          <button className="principal" onClick={onReprendre}>
-            Reprendre la séance
-          </button>
-        ) : appVide ? (
-          <>
-            <ImportFichier base={base} libelle="Importer mon programme" />
-            {boutonCreer}
-          </>
-        ) : (
-          <>
-            {autresChoix ? (
-              <>
-                {derniere && (
-                  <button onClick={() => demarrer(derniere)}>
-                    Refaire la dernière : {derniere.nom} ({formaterDate(derniere.date, dateDuJour())})
-                  </button>
-                )}
-                <div className="puces">
-                  <button onClick={() => demarrer({ nom: 'Séance libre', exercices: [] })}>Séance vide</button>
-                  {!sansSeance && boutonCreer}
-                  {avecSerieEnPlus && (
-                    <button aria-pressed={semaineSansMatch} onClick={() => setSemaineSansMatch(!semaineSansMatch)}>
-                      Sans match : +1 série
-                    </button>
-                  )}
-                </div>
-              </>
-            ) : (
-              <div className="puces">
-                <button onClick={() => setAutresChoix(true)}>Autres choix</button>
-                {!sansSeance && boutonCreer}
-              </div>
-            )}
-            {proposees.length > 1 && <h2>{proposees === prevues ? "Aujourd'hui" : 'Choisis ta séance'}</h2>}
-            {proposees.map((m) => (
-              <button
-                key={m.id}
-                className={proposees.length === 1 ? 'principal' : 'modele'}
-                onClick={() => demarrer({ ...m, modeleId: m.id })}
-              >
-                {proposees.length === 1 ? (
-                  <>
-                    <span className="precision">Commencer</span> {m.nom}
-                  </>
-                ) : (
-                  <>
-                    {m.nom}
-                    <Icone nom="suivant" />
-                  </>
-                )}
+      {(enPause || modeles.length === 0 || proposee || faite) && (
+        <div className="bas pile">
+          {enPause ? (
+            <button className="principal" onClick={onReprendre}>
+              <span className="precision">En pause · {compter(seriesEnPause, 'série')}</span> Reprendre {enPause.nom}
+            </button>
+          ) : modeles.length === 0 ? (
+            <>
+              {appVide && (
+                <ImportFichier
+                  base={base}
+                  libelle="Importer mon programme"
+                  onImporte={() => setSauvegarde(derniereSauvegarde())}
+                />
+              )}
+              <button className="principal" onClick={creer}>
+                Créer une séance
               </button>
-            ))}
-            {sansSeance && boutonCreer}
-          </>
-        )}
-      </div>
+            </>
+          ) : proposee ? (
+            <button className="principal" onClick={() => ouvrir(proposee)}>
+              <span className="precision">
+                {proposee.dans === 0 ? "Prévue aujourd'hui" : proposee.detail} ·{' '}
+                {compter(proposee.modele.exercices.length, 'exercice')}
+              </span>{' '}
+              Commencer {proposee.modele.nom}
+            </button>
+          ) : (
+            <button aria-expanded={depliee} onClick={() => setDepliee(!depliee)}>
+              {depliee ? 'Masquer les autres séances' : 'Faire une autre séance'}
+            </button>
+          )}
+        </div>
+      )}
     </main>
+  )
+}
+
+function LigneSeance(props: { choix: SeanceAuChoix; detail: string; onChoix: (choix: SeanceAuChoix) => void }) {
+  return (
+    <button className="ligne seance" onClick={() => props.onChoix(props.choix)}>
+      <span className="etendu">
+        <span className="nom">{props.choix.modele.nom}</span>{' '}
+        <span className="discret petit">{props.detail}</span>
+      </span>
+      <Icone nom="suivant" taille={20} />
+    </button>
   )
 }

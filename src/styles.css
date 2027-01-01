@@ -85,13 +85,139 @@ h3 {
   flex: none;
 }
 
-.accueil .bas {
-  max-height: 80%;
-  overflow-y: auto;
+/* Accueil : la date et Dash, puis la semaine. */
+.tete {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
-.accueil .bas > * {
+.tete > div {
+  flex: 1;
+}
+
+.tete p {
+  margin-top: 4px;
+  text-wrap: balance;
+}
+
+.tete .dash {
   flex: none;
+  margin: 0;
+}
+
+.tete .dash img {
+  display: block;
+  width: 112px;
+  height: 88px;
+}
+
+.semaine {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  padding: 10px 6px;
+}
+
+.semaine span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: var(--discret);
+  font-size: 0.8rem;
+}
+
+.semaine i {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1.5px solid transparent;
+  border-radius: 50%;
+  font-size: 0.95rem;
+  font-style: normal;
+}
+
+.semaine .prevu i {
+  border: 1.5px dashed var(--bleu);
+  color: var(--texte);
+}
+
+.semaine .fait i {
+  background: var(--bleu-plein);
+  color: #fff;
+}
+
+.semaine .ici {
+  color: var(--texte);
+  font-weight: 700;
+}
+
+.semaine .ici i {
+  outline: 2px solid var(--texte);
+  outline-offset: 2px;
+}
+
+.rubrique {
+  color: var(--discret);
+  font-size: 1rem;
+}
+
+.ligne.seance {
+  min-height: 60px;
+  padding: 8px 16px;
+}
+
+.ligne.seance[aria-pressed='true'] .icone {
+  color: inherit;
+}
+
+.seance .nom {
+  font-size: 1.08rem;
+  font-weight: 600;
+}
+
+.ligne-seule {
+  display: block;
+}
+
+/* Sept jours sur une ligne, sans espace perdu : chaque bouton garde 48 px sur un iPhone. */
+.jours {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  overflow: hidden;
+  border-radius: 14px;
+}
+
+.jours button {
+  min-width: 0;
+  padding: 0;
+  border-radius: 0;
+}
+
+.jours button[aria-pressed='true'] {
+  border-radius: 14px;
+  font-weight: 700;
+}
+
+/* Page de départ : ce qui est prévu, à lire d'un coup d'œil. */
+.programme {
+  margin: 8px 0 0;
+}
+
+.programme > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--trait);
+}
+
+.programme dd {
+  flex: none;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Prend la place libre, et se fait petite quand il n'y en a pas. */

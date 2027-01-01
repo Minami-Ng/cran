@@ -1,4 +1,5 @@
 import type { DateJour, Exercice, Serie } from '../modele/types'
+import { ecartEnJours } from './dates'
 
 const nombre = (max: number) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: max })
 const UNE_DECIMALE = nombre(1)
@@ -17,6 +18,14 @@ export const formaterNombre = (valeur: number): string => DEUX_DECIMALES.format(
 export function formaterDate(date: DateJour, aujourdhui: DateJour): string {
   const [a, m, j] = date.split('-')
   return a === aujourdhui.slice(0, 4) ? `${j}/${m}` : `${j}/${m}/${a!.slice(2)}`
+}
+
+/** « hier », « il y a 6 jours », puis « le 24/03 » au-delà de deux semaines. */
+export function formaterAnciennete(date: DateJour, aujourdhui: DateJour): string {
+  const jours = ecartEnJours(date, aujourdhui)
+  if (jours === 0) return "aujourd'hui"
+  if (jours === 1) return 'hier'
+  return jours > 1 && jours <= 14 ? `il y a ${jours} jours` : `le ${formaterDate(date, aujourdhui)}`
 }
 
 const enFrancais = (options: Intl.DateTimeFormatOptions) => {

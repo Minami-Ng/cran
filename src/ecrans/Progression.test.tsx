@@ -89,7 +89,7 @@ it('avant la première séance : les points de départ du programme, un objectif
   await cliquer('Fermer')
   await screen.findByText(/Objectif 42,5 kg x 5/)
   await cliquer('Choisir ma séance')
-  await screen.findByRole('button', { name: 'Commencer Haut du corps' })
+  await screen.findByRole('button', { name: /Commencer Haut du corps$/ })
 })
 
 it('résumé : force, 3 derniers mois, régularité, équilibre ; puis filtres et exercices pas encore faits', async () => {

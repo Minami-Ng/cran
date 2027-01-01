@@ -10,10 +10,13 @@ import { ChoixExercice } from '../composants/ChoixExercice'
 import { EditeurModele } from '../composants/EditeurModele'
 import { FormulaireExercice } from '../composants/FormulaireExercice'
 import { ImportFichier } from '../composants/ImportFichier'
+import { MesJours } from '../composants/MesJours'
 import { PoidsDuCorps } from '../composants/PoidsDuCorps'
+import { avecMajuscule } from '../modele/groupes'
 import type { Exercice, ModeleSeance } from '../modele/types'
+import { jourDe } from '../seance/duJour'
 
-type Feuille = 'seances' | 'exercices' | 'poids' | { modele: ModeleSeance } | { exercice: Exercice; nouveau?: boolean }
+type Feuille = 'seances' | 'jours' | 'exercices' | 'poids' | { modele: ModeleSeance } | { exercice: Exercice; nouveau?: boolean }
 
 export function Reglages({ base }: { base: BaseCran }) {
   const [feuille, setFeuille] = useState<Feuille | null>(null)
@@ -48,6 +51,7 @@ export function Reglages({ base }: { base: BaseCran }) {
   }
 
   if (feuille === 'poids') return <PoidsDuCorps base={base} onFermer={() => setFeuille(null)} />
+  if (feuille === 'jours') return <MesJours base={base} onFermer={() => setFeuille('seances')} />
   if (feuille && programme) {
     if (feuille === 'seances') {
       return (
@@ -61,6 +65,7 @@ export function Reglages({ base }: { base: BaseCran }) {
               <button key={modele.id} className="ligne" onClick={() => setFeuille({ modele })}>
                 <span>{modele.nom}</span>
                 <span className="discret">
+                  {jourDe(modele) && `${avecMajuscule(jourDe(modele)!)} · `}
                   {modele.exercices.length} exercice{modele.exercices.length > 1 ? 's' : ''}
                 </span>
               </button>
@@ -68,6 +73,7 @@ export function Reglages({ base }: { base: BaseCran }) {
             {programme.modeles.length === 0 && <p className="discret">Aucune séance pour l'instant.</p>}
           </div>
           <div className="bas pile">
+            {programme.modeles.length > 0 && <button onClick={() => setFeuille('jours')}>Choisir mes jours</button>}
             <button className="principal" onClick={async () => setFeuille({ modele: await creerModele(base) })}>
               Créer une séance
             </button>

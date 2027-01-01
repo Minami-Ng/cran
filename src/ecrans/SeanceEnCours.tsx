@@ -4,6 +4,7 @@ import { enregistrerSeries, type BaseCran } from '../base/base'
 import { enregistrerModele } from '../base/programme'
 import {
   abandonnerSeance,
+  choisirSansMatch,
   corrigerSerie,
   modifierSeance,
   modifierSeanceOuverte,
@@ -204,6 +205,8 @@ export function SeanceEnCours({ base, etat, onTerminee, onPause }: Props) {
     return (
       <Depart
         seance={seance}
+        exercices={exercices}
+        onSansMatch={(sansMatch) => executer(() => choisirSansMatch(base, seance, sansMatch))}
         onArrivee={(heureDebut) => executer(() => modifierSeance(base, seance.id, { heureDebut }))}
         onCommencer={principal(async () => void (await base.seances.update(seance.id, { echauffementFait: true })))}
         onQuitter={quitter}

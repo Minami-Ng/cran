@@ -12,8 +12,6 @@ export interface Depart {
   exercices: ExerciceDeSeance[]
   rappel?: string
   modeleId?: string
-  /** Ajoute une série aux exercices prévus pour cela. */
-  semaineSansMatch?: boolean
 }
 
 /** Copie pour le jour même. Une semaine sans match ajoute une série aux exercices prévus pour cela. */
@@ -27,7 +25,7 @@ const copier = (exercices: ExerciceDeSeance[], semaineSansMatch: boolean): Exerc
 
 /** Démarre une séance, sauf s'il y en a déjà une en cours : dans ce cas, c'est elle qui continue. */
 export async function demarrerSeance(base: BaseCran, depart: Depart): Promise<void> {
-  const { nom, exercices, rappel, modeleId, semaineSansMatch = false } = depart
+  const { nom, exercices, rappel, modeleId } = depart
   await base.transaction('rw', base.seances, async () => {
     if (await seanceEnCours(base)) return
     await base.seances.add({
@@ -37,10 +35,15 @@ export async function demarrerSeance(base: BaseCran, depart: Depart): Promise<vo
       nom,
       rappel,
       modeleId,
-      exercices: copier(exercices, semaineSansMatch),
+      exercices: copier(exercices, false),
       terminee: false,
     })
   })
+}
+
+/** Sur la page de départ : une série de plus aux exercices prévus pour cela, ou le nombre normal. */
+export async function choisirSansMatch(base: BaseCran, seance: Seance, sansMatch: boolean): Promise<void> {
+  await base.seances.update(seance.id, { exercices: copier(seance.exercices, sansMatch) })
 }
 
 /**
