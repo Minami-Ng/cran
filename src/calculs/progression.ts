@@ -125,6 +125,12 @@ export interface Evolution {
   sens: 'mieux' | 'stable' | 'moins-bien'
 }
 
+function comparer(de: Point, a: Point, plusBas: boolean): Evolution {
+  const ecart = a.valeur - de.valeur
+  const sens = ecart === 0 ? 'stable' : ecart > 0 !== plusBas ? 'mieux' : 'moins-bien'
+  return { de, a, ecart, pourcent: de.valeur === 0 ? null : (ecart / de.valeur) * 100, sens }
+}
+
 /**
  * Compare la dernière séance à la première séance des 3 derniers mois.
  * Null s'il y a moins de deux séances sur cette période.
@@ -138,9 +144,11 @@ export function evolution3Mois(
   const recents = points.filter((p) => p.date >= debut && p.date <= aujourdhui)
   const de = recents[0]
   const a = recents.at(-1)
-  if (!de || !a || de === a) return null
+  return de && a && de !== a ? comparer(de, a, plusBas) : null
+}
 
-  const ecart = a.valeur - de.valeur
-  const sens = ecart === 0 ? 'stable' : ecart > 0 !== plusBas ? 'mieux' : 'moins-bien'
-  return { de, a, ecart, pourcent: de.valeur === 0 ? null : (ecart / de.valeur) * 100, sens }
+/** Compare la dernière séance à celle d'avant, même lointaine : utile après une pause. */
+export function evolutionDepuisAvant(points: Point[], plusBas = false): Evolution | null {
+  const [avant, derniere] = points.slice(-2)
+  return avant && derniere ? comparer(avant, derniere, plusBas) : null
 }

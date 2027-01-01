@@ -111,12 +111,13 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
   pour cela. « Refaire la dernière » repart toujours du nombre de séries normal.
 
 ## Progression et records (étape 6)
-- Onglet « Progression » : la liste des exercices déjà faits, le plus récent d'abord, avec l'évolution sur 3 mois ; puis
-  la fiche d'un exercice (dernière séance, meilleur, évolution, une courbe à la fois, records).
+- Onglet « Progression », en trois vues : « Résumé », « Exercices » et « Records » (voir plus bas, 02/01/2027). Toucher un
+  exercice, dans n'importe laquelle, ouvre sa fiche : dernière séance, meilleur, évolution, une courbe à la fois, records.
 - Seules les séances terminées comptent : une séance à moitié faite ressemblerait à une baisse.
 - Une série de plus de 10 reps n'est pas estimée. Si elle prouve un meilleur niveau que les autres (elle vaut au moins
   10 reps à la même charge), la séance n'a pas de point de 1RM : sinon, passer de 8 à 12 reps montrerait une baisse.
-- Filtres : « En progrès » et familles de muscles. Seuls ceux qui donnent un résultat sont proposés.
+- Filtres des exercices : « En progrès », « Objectifs » et familles de muscles. Seuls ceux qui donnent un résultat sont
+  proposés.
 - Courbe affichée d'abord : 1RM estimé. Au poids du corps sans lest : les reps. Assisté : l'aide (plus bas = mieux).
   Aucun point possible : la courbe suivante de la liste.
 - Courbe dessinée à la main en SVG (`src/composants/Courbe.tsx`), sans bibliothèque. Pointillés = plus de 28 jours sans
@@ -226,14 +227,31 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
 ## Progression utile dès le premier jour (31/12/2026)
 - Sans séance terminée : ce que la page montrera (`CourbeAVenir.tsx`, sans faux chiffre), les points de départ du
   programme rangés par séance, et un gros bouton vers la séance. Une page ne reste jamais vide.
-- Dès qu'une évolution existe, « Ces 3 derniers mois » : séances, exercices en progrès, records battus (au plus un par
-  exercice et par séance). Un zéro ne s'affiche pas. Même période que l'évolution de chaque ligne.
-- Mini-courbe par exercice : la tendance sur 3 mois, sans axe. Filtres « En progrès », « Records », « Objectifs », puis muscles.
+- Mini-courbe par exercice : la tendance sur 3 mois, sans axe.
 - « Pas encore faits » : le reste du programme, replié sous la liste.
 - Objectif : facultatif, un par exercice, écrit comme une série (« 100 kg x 5 »). On le compare à la meilleure charge faite pour
   au moins ce nombre de reps ; sans charge ni lest, au plus de reps ou de secondes (`src/calculs/objectif.ts`). Les compteurs
   partent du niveau actuel : l'app ne suggère jamais d'objectif. Atteint pendant une séance : annoncé une fois, en orange.
 - Changer le type de charge ou la mesure d'un exercice efface son objectif.
+
+## Les trois vues de Progression (02/01/2027)
+Calculs dans `src/calculs/vueEnsemble.ts`, affichage dans `src/composants/Resume.tsx` et `TousRecords.tsx`.
+- **Résumé**, affiché d'abord, répond à « est-ce que je progresse ? ». Dans l'ordre :
+  - « Ma force » : 1RM estimé sur les grands mouvements (squat, soulevé de terre, tirage, développé). Pour chacun, l'exercice
+    le plus pratiqué ces 3 derniers mois. Niveau = le meilleur des 4 semaines avant sa dernière séance : une séance légère ne
+    le fait pas baisser. Comparé au poids du corps (barre, tractions, dips seulement : ni machine, ni haltère seul) et au
+    meilleur niveau de toujours. La barre de progression n'apparaît que s'il reste du chemin.
+  - « Ces 3 derniers mois » : exercices en progrès et records battus. Toucher un chiffre ouvre la liste qui l'explique.
+    Un zéro ne s'affiche pas.
+  - « Mes objectifs », s'il y en a.
+  - « Ma régularité » : séances par semaine, 12 semaines au plus, du lundi au dimanche. Pas de semaines vides avant une reprise.
+    La semaine en cours ne compte pas dans la moyenne.
+  - « Mon équilibre » : séries par famille, sur 4 semaines, d'après le muscle principal. Une famille prévue au programme
+    reste affichée à 0 : c'est la seule exception, car c'est là que se voit un oubli.
+- **Exercices** : ceux des 3 derniers mois, puis les plus anciens. Une seule séance en 3 mois : l'évolution se compte depuis la
+  séance d'avant, avec sa date (« depuis 01/02/25 »). Sans cela, rien ne s'afficherait après une pause.
+- **Records** : la meilleure série de chaque exercice, par famille, et les anciens records sans date. « Battus récemment »
+  montre ceux des 3 derniers mois avec le gain (au plus un par exercice et par séance). Pas de filtre « Records » ailleurs.
 
 ## Exemples de calcul attendus (fictifs)
 | Série | Résultat |

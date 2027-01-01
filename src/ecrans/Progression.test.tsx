@@ -27,6 +27,7 @@ it('montre l’évolution dans la liste, puis la courbe et les records de l’ex
   await base.series.bulkAdd([serie(avant, { charge: 60, reps: 5 }), serie(apres, { charge: 66, reps: 5 })])
   render(<App base={base} />)
   await cliquer('Progression')
+  await cliquer('Exercices')
   await cliquer(/^Squat.*66 kg x 5.*\+7 kg.*1RM estimé/)
 
   expect(await screen.findByText(/^\+7 kg$/)).toBeDefined()
@@ -91,7 +92,7 @@ it('avant la première séance : les points de départ du programme, un objectif
   await screen.findByRole('button', { name: 'Commencer Haut du corps' })
 })
 
-it('bilan sur 3 mois, filtres, et exercices pas encore faits', async () => {
+it('résumé : force, 3 derniers mois, régularité, équilibre ; puis filtres et exercices pas encore faits', async () => {
   const [avant, apres] = [ilYA(40), ilYA(5)]
   await base.exercices.bulkAdd([
     exercice({ nom: 'Squat', objectif: { charge: 60, quantite: 5 } }),
@@ -99,16 +100,32 @@ it('bilan sur 3 mois, filtres, et exercices pas encore faits', async () => {
     exercice({ id: 'dips', nom: 'Dips', groupe: 'triceps', typeCharge: 'poids-du-corps' }),
   ])
   await programme()
+  await base.pesees.add({ date: apres, valeur: 70 })
   await base.seances.bulkAdd([seance(avant), seance(apres)])
   await base.series.bulkAdd([
-    serie(avant, { charge: 50, reps: 5 }),
+    serie(avant, { charge: 72, reps: 5 }),
     serie(apres, { charge: 60, reps: 5 }),
+    serie(apres, { charge: 60, reps: 6 }),
     serie(apres, { exerciceId: 'dips', reps: 8 }),
+    serie(avant, { exerciceId: 'dips', reps: 6 }),
   ])
   render(<App base={base} />)
   await cliquer('Progression')
-  const bilan = (await screen.findByRole('heading', { name: 'Ces 3 derniers mois' })).parentElement!
-  expect(bilan.textContent).toMatch(/2séances1en progrès1record battu$/)
+  const force = await screen.findByRole('region', { name: 'Ma force' })
+  // Meilleur des 4 semaines avant la dernière séance : 60 x 6 = 72 kg, face à 84 kg.
+  expect(force.textContent).toMatch(/Squat72.kg60.kg x 6, le .*1 x ton poids86 % de ton meilleur niveau/)
+  // Aux dips, le poids du corps compte : 70 kg x 8.
+  expect(force.textContent).toMatch(/Dips88,7.kg8 reps, le .*1,3 x ton poidsTon meilleur niveau\+4,7.kg en 3 mois$/)
+  expect(screen.getByRole('region', { name: 'Mes objectifs' }).textContent).toMatch(/Squat.*Objectif atteint : 60.kg x 5/)
+  const regularite = screen.getByRole('region', { name: 'Ma régularité' })
+  expect(within(regularite).getByRole('img').getAttribute('aria-label')).toMatch(/: 1, .*1/)
+  expect(screen.getByRole('region', { name: 'Mon équilibre' }).textContent).toMatch(/Bras1Jambes2$/)
+
+  // Les chiffres mènent à la liste qui les explique.
+  await cliquer('1 exercice en progrès')
+  await screen.findByRole('button', { name: /^Dips.*\+2 reps/ })
+  expect(screen.queryByRole('button', { name: /^Squat/ })).toBeNull()
+  await cliquer('Tous')
   await screen.findByRole('button', { name: /^Squat.*Objectif atteint : 60 kg x 5/ })
   await screen.findByText('Pas encore faits (1)')
 
@@ -133,8 +150,66 @@ it('exercice assisté : rappelle que plus bas = mieux', async () => {
   await base.series.bulkAdd([serie(avant, { charge: 12, reps: 5 }), serie(apres, { charge: 8, reps: 5 })])
   render(<App base={base} />)
   await cliquer('Progression')
+  await cliquer('Exercices')
   await cliquer(/^Traction aidée/)
   await screen.findByRole('slider', { name: /plus bas = mieux/ })
   expect(screen.getByText(/^-4 kg$/).className).toContain('mieux')
   expect(screen.getByText(/^-33,3 %$/)).toBeDefined()
+})
+
+it('records : la liste complète par muscle, ou seulement ceux battus récemment', async () => {
+  const [ancienne, avant, apres] = [ilYA(300), ilYA(20), ilYA(5)]
+  await base.exercices.bulkAdd([
+    exercice({ nom: 'Squat' }),
+    exercice({ id: 'curl', nom: 'Curl', groupe: 'biceps' }),
+    exercice({ id: 'rowing', nom: 'Rowing', groupe: 'dos' }),
+  ])
+  await base.references.add({ id: 'r', exerciceId: 'rowing', source: 'Ancien carnet', charge: 50, reps: 8 })
+  await base.seances.bulkAdd([seance(ancienne), seance(avant), seance(apres)])
+  await base.series.bulkAdd([
+    serie(ancienne, { exerciceId: 'curl', charge: 20, reps: 8 }),
+    serie(avant, { charge: 60, reps: 5 }),
+    serie(apres, { charge: 66, reps: 5 }),
+    serie(apres, { exerciceId: 'curl', charge: 18, reps: 8 }),
+  ])
+  render(<App base={base} />)
+  await cliquer('Progression')
+  await cliquer('1 record battu')
+  await screen.findByRole('button', { name: /^Squat.*66 kg x 5.*\+7 kg 1RM estimé/ })
+  expect(screen.queryByRole('button', { name: /^Curl/ })).toBeNull()
+
+  await cliquer('Tous')
+  await screen.findByRole('button', { name: /^Curl.*20 kg x 8$/ })
+  expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+    'Bras',
+    'Jambes',
+    'Anciens records, sans date',
+  ])
+  await cliquer(/^Rowing ?50 kg x 8$/)
+  await cliquer('Fermer')
+  await cliquer('Bras')
+  expect(screen.queryByRole('button', { name: /^Squat/ })).toBeNull()
+  await cliquer(/^Curl/)
+  await screen.findByRole('dialog', { name: 'Curl' })
+  await cliquer('Fermer')
+  // On retrouve la vue d'où l'on vient.
+  expect((await screen.findByRole('button', { name: 'Records' })).getAttribute('aria-pressed')).toBe('true')
+})
+
+it('reprise après une longue pause : comparée à la séance d’avant', async () => {
+  const [avant, apres] = [ilYA(300), ilYA(5)]
+  await base.exercices.bulkAdd([exercice({ nom: 'Squat' }), exercice({ id: 'curl', nom: 'Curl' })])
+  await base.seances.bulkAdd([seance(avant), seance(apres)])
+  await base.series.bulkAdd([
+    serie(avant, { charge: 60, reps: 5 }),
+    serie(avant, { exerciceId: 'curl', charge: 10, reps: 8 }),
+    serie(apres, { charge: 66, reps: 5 }),
+  ])
+  render(<App base={base} />)
+  await cliquer('Progression')
+  await screen.findByText('Ton meilleur niveau')
+  await cliquer('Exercices')
+  await screen.findByRole('heading', { name: 'Il y a plus de 3 mois' })
+  await cliquer(/^Squat.*\+7 kg.*depuis/)
+  await screen.findByRole('heading', { name: "Depuis la séance d'avant" })
 })

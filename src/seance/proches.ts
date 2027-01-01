@@ -24,10 +24,10 @@ const MOUVEMENTS = [
   ['crunch', 'releve'],
 ]
 
-/** Rang du mouvement dans la liste, ou -1 s'il n'est pas reconnu. */
-function mouvementDe({ nom }: Exercice): number {
+/** Nom simplifié du mouvement (« squat », « souleve de terre »...), ou undefined s'il n'est pas reconnu. */
+export function mouvementDe({ nom }: Pick<Exercice, 'nom'>): string | undefined {
   const texte = simplifier(nom)
-  return MOUVEMENTS.findIndex((mots) => mots.some((mot) => texte.includes(mot)))
+  return MOUVEMENTS.find((mots) => mots.some((mot) => texte.includes(mot)))?.[0]
 }
 
 const MOTS_LARGES = ['jambes', 'bras', 'tronc']
@@ -56,7 +56,7 @@ export function exercicesProches(
   const mouvement = mouvementDe(ancien)
   const proximite = (e: Exercice) => {
     if (famille === null || familleDe(e.groupe) !== famille) return 0
-    return (mouvement >= 0 && mouvementDe(e) === mouvement ? 2 : 0) + (musclePrecis(e) === muscle ? 1 : 0)
+    return (mouvement && mouvementDe(e) === mouvement ? 2 : 0) + (musclePrecis(e) === muscle ? 1 : 0)
   }
   return [...miens.map((e) => ({ e, mien: 1 })), ...autres.map((e) => ({ e, mien: 0 }))]
     .filter(({ e }) => e.id !== ancien.id && !dansLaSeance.includes(e.id))

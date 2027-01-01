@@ -88,7 +88,7 @@ export function texteValeur(exercice: Exercice, indicateur: Indicateur, point: P
 export const texteLest = (kg: number): string => `+${formaterEstimation(kg)} de lest`
 
 /** Écart seul. Exemples : « +10 kg », « -2,5 kg », « +3 reps ». */
-export function texteEcart(exercice: Exercice, indicateur: Indicateur, { ecart }: Evolution): string {
+export function texteEcart(exercice: Exercice, indicateur: Indicateur, { ecart }: Pick<Evolution, 'ecart'>): string {
   const texte = (indicateur === 'meilleure-charge' ? SIGNE_2 : SIGNE).format(ecart)
   const unite = uniteDe(exercice, indicateur)
   return `${texte} ${unite === 'reps' && Math.abs(ecart) < 2 ? 'rep' : unite}`

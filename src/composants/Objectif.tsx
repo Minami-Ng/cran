@@ -45,6 +45,19 @@ export function CarteObjectif(props: {
   )
 }
 
+/** L'objectif en une ligne, sous le nom de l'exercice. */
+export function LigneObjectif({ exercice, seances, series }: { exercice: Exercice; seances: Seance[]; series: Serie[] }) {
+  if (!exercice.objectif) return null
+  const { atteintLe, part } = etatObjectif(exercice, exercice.objectif, seances, series)
+  const texte = texteObjectif(exercice, exercice.objectif)
+  return (
+    <span className="petit objectif">
+      {atteintLe ? <span className="mieux">Objectif atteint : {texte}</span> : <span>Objectif {texte}</span>}
+      {!atteintLe && part !== null && <Jauge part={part} />}
+    </span>
+  )
+}
+
 interface Props {
   base: BaseCran
   exercice: Exercice

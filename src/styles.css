@@ -843,6 +843,117 @@ summary {
 }
 
 /* Progression */
+.segments {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 4px;
+  border-radius: 18px;
+  background: var(--carte);
+}
+
+.segments button {
+  padding: 8px 4px;
+}
+
+.segments button[aria-pressed='false'] {
+  background: none;
+  color: var(--discret);
+}
+
+/* Une ligne par grand mouvement, dans une seule carte. Toute la ligne ouvre l'exercice. */
+.repere-force {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  padding: 10px 0;
+  border-radius: 0;
+  background: none;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.repere-force + .repere-force {
+  border-top: 1px solid var(--trait);
+}
+
+.repere-force:last-child {
+  padding-bottom: 0;
+}
+
+.repere-force > .niveau {
+  margin-top: 4px;
+}
+
+.repere-force .rangee > :last-child {
+  flex: none;
+}
+
+.tuile {
+  text-align: left;
+}
+
+.tuile strong {
+  display: block;
+  color: var(--action);
+  font-size: 1.6rem;
+  line-height: 1.2;
+}
+
+.tuile:only-child {
+  grid-column: 1 / -1;
+}
+
+/* Une colonne par semaine, un carré par séance. */
+.semaines {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  min-height: 40px;
+  margin: 10px 0 4px;
+}
+
+.semaines span {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 3px;
+  border-bottom: 2px solid var(--bord);
+}
+
+.semaines i {
+  height: 12px;
+  border-radius: 3px;
+  background: var(--courbe);
+}
+
+.equilibre {
+  margin: 8px 0 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.equilibre > div {
+  display: grid;
+  grid-template-columns: 6rem 1fr;
+  align-items: center;
+  padding: 4px 0;
+}
+
+.equilibre dd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.equilibre .barre {
+  flex: none;
+  height: 12px;
+  border-radius: 0 4px 4px 0;
+  background: var(--courbe);
+}
 .ligne .nom,
 .ligne .etendu > .petit {
   display: block;

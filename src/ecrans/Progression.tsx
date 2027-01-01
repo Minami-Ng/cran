@@ -4,21 +4,34 @@ import type { BaseCran } from '../base/base'
 import { dateDuJour, parDate } from '../calculs/dates'
 import { formaterCharge, formaterDate, resumerSeries } from '../calculs/format'
 import { nomIndicateur, texteCible, texteEcart, texteReference } from '../calculs/libelles'
-import { etatObjectif, texteObjectif } from '../calculs/objectif'
 import { suivre, type Suivi } from '../calculs/suivi'
-import { pasEncoreFaits, vueEnsemble, type APrevoir } from '../calculs/vueEnsemble'
+import {
+  equilibre,
+  estRecent,
+  meilleuresSeries,
+  pasEncoreFaits,
+  recordsBattus,
+  regularite,
+  reperesDeForce,
+  type APrevoir,
+} from '../calculs/vueEnsemble'
 import { CourbeAVenir } from '../composants/CourbeAVenir'
 import { useDefilement } from '../composants/defilement'
 import { Filtres } from '../composants/Filtres'
 import { MiniCourbe } from '../composants/MiniCourbe'
-import { Jauge } from '../composants/Objectif'
+import { LigneObjectif } from '../composants/Objectif'
+import { Resume } from '../composants/Resume'
+import { TousRecords } from '../composants/TousRecords'
 import { NOMS_FAMILLES, avecMajuscule, dansFamille, type Famille } from '../modele/groupes'
-import type { Exercice, ExercicePrevu, Seance, Serie } from '../modele/types'
+import type { Exercice, ExercicePrevu } from '../modele/types'
 import { chercher } from '../seance/recherche'
 import { FicheExercice } from './FicheExercice'
 
 /** En dessous, la liste se parcourt d'un coup d'œil. */
 const RECHERCHE_A_PARTIR_DE = 12
+
+const VUES = { resume: 'Résumé', exercices: 'Exercices', records: 'Records' }
+type Vue = keyof typeof VUES
 
 interface Props {
   base: BaseCran
@@ -26,11 +39,14 @@ interface Props {
   onSeance: () => void
 }
 
-/** Un bilan, puis les exercices : ceux déjà faits, du plus récent au plus ancien, et ceux qui restent à découvrir. */
+/** Trois vues : l'essentiel, chaque exercice (les faits, puis ceux qui restent à découvrir), et tous les records. */
 export function Progression({ base, onSeance }: Props) {
   const [choisi, setChoisi] = useState<string | null>(null)
   const [recherche, setRecherche] = useState('')
-  const [filtre, setFiltre] = useState<'progres' | 'records' | 'objectifs' | Famille | null>(null)
+  const [filtre, setFiltre] = useState<'progres' | 'objectifs' | Famille | null>(null)
+  const [vue, setVue] = useState<Vue>('resume')
+  /** Records ouverts depuis le résumé : ceux battus récemment d'abord. */
+  const [recents, setRecents] = useState(false)
   const { attributs, remonter } = useDefilement()
   const donnees = useLiveQuery(
     () =>
@@ -47,6 +63,7 @@ export function Progression({ base, onSeance }: Props) {
         seances.sort(parDate)
         // Calculé ici, et non à chaque lettre tapée dans la recherche.
         const suivis = suivre({ exercices, seances, series, pesees }, aujourdhui)
+        const programme = new Set(modeles.flatMap((m) => m.exercices.map((e) => e.exerciceId)))
         return {
           aujourdhui,
           exercices,
@@ -55,14 +72,18 @@ export function Progression({ base, onSeance }: Props) {
           series,
           references,
           suivis,
-          vue: vueEnsemble(suivis.values(), seances, aujourdhui),
+          reperes: reperesDeForce(suivis.values(), pesees, aujourdhui),
+          semaines: regularite(seances, aujourdhui),
+          parFamille: equilibre(suivis.values(), exercices.filter((e) => programme.has(e.id)), aujourdhui),
+          battus: recordsBattus(suivis.values(), pesees, aujourdhui),
+          meilleures: meilleuresSeries(suivis.values(), pesees),
         }
       }),
     [base],
   )
   if (!donnees) return <main className="ecran" />
 
-  const { aujourdhui, exercices, modeles, references, suivis, vue } = donnees
+  const { aujourdhui, exercices, modeles, references, suivis, battus } = donnees
   const parId = new Map(exercices.map((e) => [e.id, e]))
   const exercice = choisi === null ? undefined : parId.get(choisi)
 
@@ -132,36 +153,114 @@ export function Progression({ base, onSeance }: Props) {
     )
   }
 
+  function changerDeVue(nouvelle: Vue) {
+    setVue(nouvelle)
+    setRecents(false)
+    remonter()
+  }
+
+  const enProgres = (s: Suivi) => s.evolution?.sens === 'mieux' && estRecent(s.derniere.date, aujourdhui)
+  const entete = (
+    <>
+      <h1>Progression</h1>
+      <div className="segments" role="group" aria-label="Choisir la vue">
+        {(Object.keys(VUES) as Vue[]).map((v) => (
+          <button key={v} aria-pressed={v === vue} onClick={() => changerDeVue(v)}>
+            {VUES[v]}
+          </button>
+        ))}
+      </div>
+    </>
+  )
+  const attente = enCoursAvecSeries && <p className="discret">La séance en cours s'ajoutera ici une fois terminée.</p>
+
+  if (vue === 'resume') {
+    return (
+      <main className="ecran">
+        {entete}
+        <div className="defile pile" {...attributs}>
+          {attente}
+          <Resume
+            reperes={donnees.reperes}
+            enProgres={tous.filter(enProgres).length}
+            recordsBattus={battus.length}
+            objectifs={exercices
+              .filter((e) => e.objectif)
+              .map((exercice) => ({ exercice, suivi: suivis.get(exercice.id) }))}
+            semaines={donnees.semaines}
+            familles={donnees.parFamille}
+            aujourdhui={aujourdhui}
+            onExercice={setChoisi}
+            onProgres={() => {
+              changerDeVue('exercices')
+              setRecherche('')
+              setFiltre('progres')
+            }}
+            onRecords={() => {
+              changerDeVue('records')
+              setRecents(true)
+            }}
+          />
+        </div>
+      </main>
+    )
+  }
+
+  if (vue === 'records') {
+    return (
+      <main className="ecran">
+        {entete}
+        <TousRecords
+          meilleures={donnees.meilleures}
+          battus={battus}
+          recentsDAbord={recents}
+          aujourdhui={aujourdhui}
+          anciens={anciens(sansSeance)}
+          onChoix={setChoisi}
+          onFiltre={remonter}
+          attributs={attributs}
+        />
+      </main>
+    )
+  }
+
   // Seuls les filtres qui donnent un résultat sont proposés.
   const FILTRES = {
-    progres: { nom: 'En progrès', garder: (s: Suivi) => s.evolution?.sens === 'mieux' },
-    records: { nom: 'Records', garder: (s: Suivi) => vue.avecRecord.has(s.exercice.id) },
+    progres: { nom: 'En progrès', garder: enProgres },
     objectifs: { nom: 'Objectifs', garder: (s: Suivi) => s.exercice.objectif !== undefined },
   }
   const familles = NOMS_FAMILLES.filter((f) => tous.some((s) => dansFamille(s.exercice, f)))
   const filtres = [
-    ...(['progres', 'records', 'objectifs'] as const)
+    ...(['progres', 'objectifs'] as const)
       .filter((f) => tous.some(FILTRES[f].garder))
       .map((f) => ({ valeur: f, nom: FILTRES[f].nom })),
     ...(familles.length > 1 ? familles.map((f) => ({ valeur: f, nom: avecMajuscule(f) })) : []),
   ]
   const actif = filtres.some((f) => f.valeur === filtre) ? filtre : null
-  const special = actif === 'progres' || actif === 'records' || actif === 'objectifs' ? FILTRES[actif] : null
+  const special = actif === 'progres' || actif === 'objectifs' ? FILTRES[actif] : null
   const famille = special ? null : (actif as Famille | null)
+  const cherche = recherche.trim() !== ''
   const trouves = new Set(chercher(exercices, recherche, famille).map((e) => e.id))
   const faits = tous.filter((s) => trouves.has(s.exercice.id) && (!special || special.garder(s)))
-  const avecReference = special ? [] : sansSeance.filter((e) => trouves.has(e.id))
+  const enCeMoment = faits.filter((s) => estRecent(s.derniere.date, aujourdhui))
+  const avant = faits.filter((s) => !enCeMoment.includes(s))
+  // Ceux qui n'ont qu'un ancien record sont rangés dans la vue « Records » ; ici, la recherche les trouve.
+  const avecReference = cherche && !special ? sansSeance.filter((e) => trouves.has(e.id)) : []
   const restants = special
     ? []
     : aVenir
         .map((g) => ({ ...g, exercices: g.exercices.filter((e) => trouves.has(e.exercice.id)) }))
         .filter((g) => g.exercices.length > 0)
   const nombreRestants = restants.reduce((n, g) => n + g.exercices.length, 0)
+  const lignes = (liste: Suivi[]) =>
+    liste.map((suivi) => (
+      <LigneExercice key={suivi.exercice.id} suivi={suivi} aujourdhui={aujourdhui} onChoix={setChoisi} />
+    ))
 
   return (
     <main className="ecran">
-      <h1>Progression</h1>
-      {suivis.size + sansSeance.length >= RECHERCHE_A_PARTIR_DE && (
+      {entete}
+      {exercices.length >= RECHERCHE_A_PARTIR_DE && (
         <input
           className="champ"
           type="search"
@@ -183,19 +282,14 @@ export function Progression({ base, onSeance }: Props) {
         />
       )}
       <div className="defile pile serree" {...attributs}>
-        {enCoursAvecSeries && <p className="discret">La séance en cours s'ajoutera ici une fois terminée.</p>}
-        {!tous.some((s) => s.evolution) ? (
-          <p className="discret">Refais un de ces exercices : son évolution s'affichera à droite.</p>
-        ) : (
-          !actif && !recherche.trim() && <VueEnsemble {...vue} />
-        )}
-        {faits.map((suivi) => (
-          <LigneExercice key={suivi.exercice.id} suivi={suivi} aujourdhui={aujourdhui} onChoix={setChoisi} />
-        ))}
+        {attente}
+        {lignes(enCeMoment)}
+        {enCeMoment.length > 0 && avant.length > 0 && <h2 className="sous-titre">Il y a plus de 3 mois</h2>}
+        {lignes(avant)}
         {anciens(avecReference)}
         {nombreRestants > 0 && (
           // Une recherche ou un filtre doit montrer ce qu'il trouve, sans appui de plus.
-          <details key={String(Boolean(actif || recherche.trim()))} open={Boolean(actif || recherche.trim())}>
+          <details key={String(Boolean(actif || cherche))} open={Boolean(actif || cherche)}>
             <summary>Pas encore faits ({nombreRestants})</summary>
             <div className="pile serree">
               <ListeAVenir groupes={restants} onChoix={setChoisi} />
@@ -210,28 +304,6 @@ export function Progression({ base, onSeance }: Props) {
   )
 }
 
-/** Trois chiffres au plus, et jamais de zéro : il se lirait comme un reproche. */
-function VueEnsemble({ seances, enProgres, records }: { seances: number; enProgres: number; records: number }) {
-  const chiffres = [
-    { valeur: seances, nom: seances > 1 ? 'séances' : 'séance' },
-    { valeur: enProgres, nom: 'en progrès' },
-    { valeur: records, nom: records > 1 ? 'records battus' : 'record battu' },
-  ].filter((c) => c.valeur > 0)
-  return (
-    <section className="pile serree">
-      <h2>Ces 3 derniers mois</h2>
-      <div className="chiffres">
-        {chiffres.map(({ valeur, nom }) => (
-          <p key={nom} className="carte">
-            <strong>{valeur}</strong>
-            <span className="discret petit">{nom}</span>
-          </p>
-        ))}
-      </div>
-    </section>
-  )
-}
-
 interface PropsLigne {
   suivi: Suivi
   aujourdhui: string
@@ -239,7 +311,7 @@ interface PropsLigne {
 }
 
 function LigneExercice({ suivi, aujourdhui, onChoix }: PropsLigne) {
-  const { exercice, derniere, courbes, indicateur, evolution } = suivi
+  const { exercice, derniere, courbes, indicateur, evolution, sur3Mois } = suivi
   const points = courbes.find((c) => c.indicateur === indicateur)!.points
   return (
     <button className="ligne" onClick={() => onChoix(exercice.id)}>
@@ -252,28 +324,20 @@ function LigneExercice({ suivi, aujourdhui, onChoix }: PropsLigne) {
       </span>
       {evolution && (
         <>
-          <MiniCourbe points={points.slice(points.indexOf(evolution.de), points.indexOf(evolution.a) + 1)} />
+          {sur3Mois && <MiniCourbe points={points.slice(points.indexOf(evolution.de), points.indexOf(evolution.a) + 1)} />}
           <span className="evolution">
             <span className={evolution.sens === 'mieux' ? 'mieux' : undefined}>
               {evolution.sens === 'stable' ? 'stable' : texteEcart(exercice, indicateur, evolution)}
             </span>
-            <span className="discret petit">{nomIndicateur(exercice, indicateur)}</span>
+            {/* « +2 reps » se suffit ; « +5 kg » doit dire de quoi. */}
+            {indicateur !== 'meilleure-serie' && (
+              <span className="discret petit">{nomIndicateur(exercice, indicateur)}</span>
+            )}
+            {!sur3Mois && <span className="discret petit">depuis {formaterDate(evolution.de.date, aujourdhui)}</span>}
           </span>
         </>
       )}
     </button>
-  )
-}
-
-function LigneObjectif({ exercice, seances, series }: { exercice: Exercice; seances: Seance[]; series: Serie[] }) {
-  if (!exercice.objectif) return null
-  const { atteintLe, part } = etatObjectif(exercice, exercice.objectif, seances, series)
-  const texte = texteObjectif(exercice, exercice.objectif)
-  return (
-    <span className="petit objectif">
-      {atteintLe ? <span className="mieux">Objectif atteint : {texte}</span> : <span>Objectif {texte}</span>}
-      {!atteintLe && part !== null && <Jauge part={part} />}
-    </span>
   )
 }
 

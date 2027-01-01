@@ -1,6 +1,7 @@
 import type { DateJour, Exercice, Pesee, Seance, Serie } from '../modele/types'
 import {
   evolution3Mois,
+  evolutionDepuisAvant,
   indicateursPour,
   plusBasEstMieux,
   pointsParSeance,
@@ -17,10 +18,18 @@ export interface Suivi {
   series: Serie[]
   derniere: { date: DateJour; series: Serie[] }
   /** Les courbes possibles, la plus parlante en premier. Chacune peut n'avoir aucun point. */
-  courbes: { indicateur: Indicateur; points: Point[]; evolution: Evolution | null }[]
+  courbes: {
+    indicateur: Indicateur
+    points: Point[]
+    /** Sur 3 mois, ou depuis la séance d'avant s'il n'y en a qu'une sur cette période. */
+    evolution: Evolution | null
+    /** Vrai si l'évolution se lit sur 3 mois. */
+    sur3Mois: boolean
+  }[]
   /** Courbe affichée par défaut : la première qui a des points. */
   indicateur: Indicateur
   evolution: Evolution | null
+  sur3Mois: boolean
 }
 
 interface Donnees {
@@ -55,7 +64,14 @@ export function suivre({ exercices, seances, series, pesees }: Donnees, aujourdh
     const dernieresSeries = siennes.filter((s) => s.seanceId === derniereSeance.id).sort((a, b) => a.ordre - b.ordre)
     const courbes = indicateursPour(exercice, siennes).map((indicateur) => {
       const points = pointsParSeance(exercice, indicateur, terminees, siennes, pesees)
-      return { indicateur, points, evolution: evolution3Mois(points, aujourdhui, plusBasEstMieux(exercice, indicateur)) }
+      const plusBas = plusBasEstMieux(exercice, indicateur)
+      const surPeriode = evolution3Mois(points, aujourdhui, plusBas)
+      return {
+        indicateur,
+        points,
+        evolution: surPeriode ?? evolutionDepuisAvant(points, plusBas),
+        sur3Mois: surPeriode !== null,
+      }
     })
     const parDefaut = courbes.find((c) => c.points.length > 0) ?? courbes[0]!
     suivis.push({
@@ -66,6 +82,7 @@ export function suivre({ exercices, seances, series, pesees }: Donnees, aujourdh
       courbes,
       indicateur: parDefaut.indicateur,
       evolution: parDefaut.evolution,
+      sur3Mois: parDefaut.sur3Mois,
       rang: rangDernier,
       ordre: dernieresSeries[0]!.ordre,
     })

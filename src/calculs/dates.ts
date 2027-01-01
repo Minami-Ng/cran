@@ -24,6 +24,11 @@ export function avancerDeJours(date: DateJour, jours: number): DateJour {
   return new Date(enUTC(date) + jours * MS_PAR_JOUR).toISOString().slice(0, 10)
 }
 
+/** Lundi de la semaine de cette date. */
+export function lundiDe(date: DateJour): DateJour {
+  return avancerDeJours(date, -((new Date(enUTC(date)).getUTCDay() + 6) % 7))
+}
+
 /** Range les séances de la plus ancienne à la plus récente, même quand il y en a deux le même jour. */
 export function parDate(a: Pick<Seance, 'date' | 'creeLe'>, b: Pick<Seance, 'date' | 'creeLe'>): number {
   return a.date.localeCompare(b.date) || (a.creeLe ?? 0) - (b.creeLe ?? 0)

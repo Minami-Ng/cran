@@ -119,7 +119,7 @@ function Chiffres({ suivi, aujourdhui, objectif }: { suivi: Suivi; aujourdhui: D
   const { exercice, seances, series, derniere, courbes } = suivi
   const type = TYPES_CHARGE[exercice.typeCharge]
   const [indicateur, setIndicateur] = useState(suivi.indicateur)
-  const { points, evolution } = courbes.find((c) => c.indicateur === indicateur) ?? courbes[0]!
+  const { points, evolution, sur3Mois } = courbes.find((c) => c.indicateur === indicateur) ?? courbes[0]!
   const meilleur = meilleurPoint(points, plusBasEstMieux(exercice, indicateur))
   const records = tableauRecords(exercice, seances, series)
   const avecPoint = new Set(points.map((p) => p.seanceId))
@@ -166,7 +166,7 @@ function Chiffres({ suivi, aujourdhui, objectif }: { suivi: Suivi; aujourdhui: D
               </p>
             </div>
             <div className="carte">
-              <h3>Sur 3 mois</h3>
+              <h3>{evolution && !sur3Mois ? "Depuis la séance d'avant" : 'Sur 3 mois'}</h3>
               {evolution ? (
                 <>
                   <p className={evolution.sens === 'mieux' ? 'chiffre mieux' : 'chiffre'}>
@@ -178,7 +178,7 @@ function Chiffres({ suivi, aujourdhui, objectif }: { suivi: Suivi; aujourdhui: D
                   </p>
                 </>
               ) : (
-                <p className="discret petit">Pas encore assez de séances sur cette période.</p>
+                <p className="discret petit">À partir de ta prochaine séance.</p>
               )}
             </div>
           </div>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { exercice, seance, serie } from '../fictif'
 import { ecartEnJours, reculerDeMois } from './dates'
-import { evolution3Mois, indicateursPour, meilleurPoint, pointsParSeance } from './progression'
+import { evolution3Mois, evolutionDepuisAvant, indicateursPour, meilleurPoint, pointsParSeance } from './progression'
 
 const A = '2026-01-06'
 const B = '2026-02-03'
@@ -86,6 +86,9 @@ describe('Évolution sur 3 mois', () => {
 
   it('après une longue pause, une seule séance récente ne donne pas d’évolution', () => {
     expect(evolution3Mois([point('2025-03-01', 80), point(C, 60)], C)).toBeNull()
+    // Après une longue pause, on compare alors à la séance d'avant.
+    expect(evolutionDepuisAvant([point('2024-01-01', 90), point('2025-03-01', 80), point(C, 60)])).toMatchObject({ ecart: -20 })
+    expect(evolutionDepuisAvant([point(C, 60)])).toBeNull()
   })
 
   it('pas de pourcentage si le départ est à 0 kg de lest', () => {
