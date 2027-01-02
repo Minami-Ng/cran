@@ -177,6 +177,12 @@ h3 {
   font-weight: 600;
 }
 
+/* Muscles laissés de côté : une information, pas une séance à lancer. */
+.oublis {
+  border: 1.5px solid var(--bord);
+  background: transparent;
+}
+
 .ligne-seule {
   display: block;
 }
@@ -1055,31 +1061,84 @@ summary {
   background: var(--courbe);
 }
 
-.equilibre {
-  margin: 8px 0 0;
-  font-variant-numeric: tabular-nums;
-}
-
-.equilibre > div {
+/* Un muscle : nom, séries sur 10 avec un trait à 4, total. */
+.muscle {
   display: grid;
-  grid-template-columns: 6rem 1fr;
+  width: 100%;
+  min-height: 48px;
+  grid-template-columns: 7.2rem 1fr 3.4rem;
   align-items: center;
+  column-gap: 10px;
   padding: 4px 0;
+  border-top: 1px solid var(--trait);
+  border-radius: 0;
+  background: none;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
 }
 
-.equilibre dd {
+h2 + .muscle:not(.echelle) {
+  margin-top: 6px;
+}
+
+.muscle small {
+  display: block;
+  color: var(--discret);
+  font-size: 0.78rem;
+}
+
+.muscle strong {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 0;
+  justify-content: flex-end;
+  gap: 4px;
 }
 
-.equilibre .barre {
-  flex: none;
+.muscle .icone {
+  color: var(--bleu);
+}
+
+.jauge-muscle {
+  position: relative;
   height: 12px;
-  border-radius: 0 4px 4px 0;
+  border-radius: 4px;
+  background: var(--trait);
+}
+
+.jauge-muscle b {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 4px;
   background: var(--courbe);
 }
+
+.jauge-muscle i {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  background: var(--texte);
+}
+
+.muscle.echelle {
+  min-height: 1.4rem;
+  padding: 0;
+  border: 0;
+  color: var(--discret);
+  font-size: 0.78rem;
+}
+
+.echelle span {
+  position: relative;
+  height: 1.2rem;
+}
+
+.echelle i {
+  position: absolute;
+  font-style: normal;
+  transform: translateX(-50%);
+}
+
 .ligne .nom,
 .ligne .etendu > .petit {
   display: block;

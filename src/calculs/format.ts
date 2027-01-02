@@ -28,6 +28,15 @@ export function formaterAnciennete(date: DateJour, aujourdhui: DateJour): string
   return jours > 1 && jours <= 14 ? `il y a ${jours} jours` : `le ${formaterDate(date, aujourdhui)}`
 }
 
+/** Comme `formaterAnciennete`, puis en semaines, en mois et en années : « il y a 16 mois ». */
+export function formaterDelai(date: DateJour, aujourdhui: DateJour): string {
+  const jours = ecartEnJours(date, aujourdhui)
+  if (jours <= 14) return formaterAnciennete(date, aujourdhui)
+  if (jours < 60) return `il y a ${Math.floor(jours / 7)} semaines`
+  const mois = Math.floor(jours / 30.44)
+  return mois < 24 ? `il y a ${mois} mois` : `il y a ${Math.floor(mois / 12)} ans`
+}
+
 const enFrancais = (options: Intl.DateTimeFormatOptions) => {
   const format = new Intl.DateTimeFormat('fr-FR', { ...options, timeZone: 'UTC' })
   return (date: DateJour) => format.format(new Date(date))

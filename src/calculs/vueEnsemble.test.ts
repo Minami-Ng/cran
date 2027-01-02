@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { exercice, seance, serie } from '../fictif'
 import type { Exercice, ModeleSeance, Seance, Serie } from '../modele/types'
 import { suivre } from './suivi'
-import { equilibre, meilleuresSeries, pasEncoreFaits, recordsBattus, regularite, reperesDeForce } from './vueEnsemble'
+import { meilleuresSeries, pasEncoreFaits, recordsBattus, regularite, reperesDeForce } from './vueEnsemble'
 
 const [ANCIENNE, A, B, C] = ['2025-06-02', '2026-01-06', '2026-02-03', '2026-03-10'] as const
 const squat = exercice({ id: 'squat', nom: 'Squat' })
@@ -79,26 +79,6 @@ describe('Régularité', () => {
     expect(regularite([seance('2026-04-12')], '2026-04-19')).toHaveLength(2)
     expect(regularite([seance('2025-01-01'), seance('2026-04-12')], '2026-04-19')).toHaveLength(2)
     expect(regularite([seance('2025-01-01')], '2026-04-19')).toEqual([])
-  })
-})
-
-describe('Équilibre entre les muscles', () => {
-  const fente = exercice({ id: 'fente', parCote: true })
-  const pompes = exercice({ id: 'pompes', groupe: 'pectoraux', typeCharge: 'sans-charge' })
-
-  it('séries des 4 dernières semaines ; gauche et droite comptent pour une, et un oubli reste visible', () => {
-    const suivis = de([fente, curl], [seance(A), seance(C)], [
-      serie(A, { exerciceId: 'curl', charge: 10, reps: 8 }),
-      serie(C, { exerciceId: 'fente', charge: 10, reps: 8, cote: 'gauche' }),
-      serie(C, { exerciceId: 'fente', charge: 10, reps: 8, cote: 'droite' }),
-      serie(C, { exerciceId: 'fente', charge: 10, reps: 8 }),
-    ])
-    expect(equilibre(suivis, [pompes], C)).toEqual([
-      { famille: 'pectoraux', series: 0 },
-      { famille: 'bras', series: 0 },
-      { famille: 'jambes', series: 2 },
-    ])
-    expect(equilibre(suivis, [pompes], '2026-12-01')).toEqual([])
   })
 })
 

@@ -142,3 +142,48 @@ it('après un premier import, l’accueil ne réclame pas de sauvegarde', async 
   await waitFor(() => absent('Sauvegarder'))
   localStorage.clear()
 })
+
+it('muscles laissés de côté : une ligne sur l’accueil, puis la liste et le détail', async () => {
+  const exos = [
+    ['couche', 'Développé couché barre', 'pectoraux'],
+    ['militaire', 'Développé militaire barre', 'épaules'],
+    ['tirage', 'Tirage vertical', 'dos'],
+    ['terre', 'Soulevé de terre', 'jambes'],
+    ['curl', 'Curl barre', 'bras'],
+    ['leg', 'Leg curl assis', 'ischios'],
+    ['hip', 'Hip thrust barre', 'fessiers'],
+    ['mollets', 'Mollets debout à la machine', 'mollets'],
+    ['triceps', 'Barre au front', 'bras'],
+  ] as const
+  await base.exercices.bulkAdd(exos.map(([id, nom, groupe]) => exercice({ id, nom, groupe })))
+  await base.seances.bulkAdd([seance('2025-12-20'), seance('2026-01-07')])
+  const noter = (date: string, exerciceId: string) => serie(date, { exerciceId, charge: 20, reps: 8 })
+  await base.series.bulkAdd([
+    ...exos.filter(([id]) => id !== 'militaire').map(([id]) => noter('2026-01-07', id)),
+    noter('2026-01-07', 'exo'),
+    noter('2025-12-20', 'militaire'),
+  ])
+  await ouvrir(8, { ...SEMAINE })
+  await base.modeles.update('Dos', { exercices: [{ exerciceId: 'militaire', series: 3, cibleMin: 5, cibleMax: 8 }] })
+
+  await cliquer('Abdos, épaules Pas travaillés directement depuis plus de 7 jours')
+  const liste = await screen.findByRole('dialog', { name: 'Mes muscles' })
+  expect(liste.textContent).toContain('Objectif : 4 par muscle')
+  await bouton('Abdos, 0 série, jamais')
+  await cliquer('Épaules, 0,5 série, il y a 2 semaines')
+  const detail = await screen.findByRole('dialog', { name: 'Épaules' })
+  await waitFor(() => expect(detail.textContent).toContain('Développé militaire barreDos · jeudi3 séries'))
+  expect(detail.textContent).toMatch(/Développé couché barre1 série, comptée pour moitié0,5/)
+  expect(detail.textContent).toMatch(/Le 20\/12.*il y a 2 semaines/)
+  await cliquer('Retour')
+  await cliquer('Fermer')
+  await bouton(/^Abdos, épaules/)
+})
+
+it('muscles : rien à signaler au tout début', async () => {
+  await base.seances.add(seance('2026-01-07'))
+  await base.series.add(serie('2026-01-07', { charge: 20, reps: 8 }))
+  await ouvrir(8, SEMAINE)
+  await bouton(/Commencer/)
+  expect(screen.queryByText(/depuis plus de 7 jours/)).toBeNull()
+})

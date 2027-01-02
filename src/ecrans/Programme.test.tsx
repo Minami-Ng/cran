@@ -181,7 +181,7 @@ it('bibliothèque : rangée par muscle, un exercice n’entre dans l’app que s
 
   await cliquer('Tirage vertical')
   await cliquer('Ajouter à mes exercices')
-  await waitFor(async () => expect(await base.exercices.get('bib-tirage-vertical')).toMatchObject({ groupe: 'dos' }))
+  await waitFor(async () => expect(await base.exercices.get('bib-tirage-vertical')).toMatchObject({ groupe: 'haut du dos' }))
 })
 
 it('exercice déjà utilisé : le type de charge est bloqué et la suppression absente', async () => {

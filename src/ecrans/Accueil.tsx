@@ -8,12 +8,14 @@ import { derniereSauvegarde, sauvegardeConseillee } from '../base/rappel'
 import { demarrerSeance, retablirSeance, type Depart } from '../base/seances'
 import { dateDuJour, parDate } from '../calculs/dates'
 import { formaterDate, formaterDateCourante } from '../calculs/format'
+import { bilanDesMuscles } from '../calculs/muscles'
 import { AutreSeance } from '../composants/AutreSeance'
 import { Dash } from '../composants/Dash'
 import { EditeurModele } from '../composants/EditeurModele'
 import { Icone } from '../composants/Icone'
 import { ImportFichier } from '../composants/ImportFichier'
 import { MesJours } from '../composants/MesJours'
+import { MesMuscles, nommerMuscles } from '../composants/MesMuscles'
 import { Semaine } from '../composants/Semaine'
 import { NOM, SIGNATURE } from '../marque'
 import { avecMajuscule } from '../modele/groupes'
@@ -49,31 +51,38 @@ const compter = (nombre: number, mot: string) => `${nombre} ${mot}${nombre > 1 ?
 /** Écran d'ouverture quand aucune séance n'est en cours : où j'en suis cette semaine, et quoi faire maintenant. */
 export function Accueil({ base, terminee, enPause, onReprendre, onDepart }: Props) {
   const [creation, setCreation] = useState<ModeleSeance | null>(null)
-  const [feuille, setFeuille] = useState<'autre' | 'jours' | null>(null)
+  const [feuille, setFeuille] = useState<'autre' | 'jours' | 'muscles' | null>(null)
   /** Une fois la séance du jour faite, les autres sont repliées. */
   const [depliee, setDepliee] = useState(false)
   const [sauvegarde, setSauvegarde] = useState(derniereSauvegarde)
   const [echec, setEchec] = useState(false)
   const donnees = useLiveQuery(async () => {
-    const [modeles, seances, nombreExercices, seriesEnPause] = await Promise.all([
+    const [modeles, seances, exercices, series] = await Promise.all([
       base.modeles.orderBy('nom').toArray(),
       base.seances.orderBy('date').toArray(),
-      base.exercices.count(),
-      enPause ? base.series.where('seanceId').equals(enPause.id).count() : 0,
+      base.exercices.toArray(),
+      base.series.toArray(),
     ])
     const derniere = seances
       .filter((s) => s.exercices.length > 0)
       .sort(parDate)
       .at(-1)
-    return { modeles: modeles.filter((m) => !jamaisRemplie(m)), seances, derniere, nombreExercices, seriesEnPause }
+    return {
+      modeles: modeles.filter((m) => !jamaisRemplie(m)),
+      seances,
+      derniere,
+      exercices,
+      seriesEnPause: enPause ? series.filter((s) => s.seanceId === enPause.id).length : 0,
+      muscles: bilanDesMuscles({ exercices, seances, series }, dateDuJour()),
+    }
   }, [base, enPause?.id])
   if (!donnees) return <main className="ecran" />
 
-  const { modeles, seances, derniere, nombreExercices, seriesEnPause } = donnees
+  const { modeles, seances, derniere, exercices, seriesEnPause, muscles } = donnees
   const aujourdhui = dateDuJour()
   // Une séance qu'on vient de terminer a pu être supprimée depuis l'historique.
   const finie = seances.find((s) => s.id === terminee?.id)
-  const appVide = nombreExercices === 0 && modeles.length === 0
+  const appVide = exercices.length === 0 && modeles.length === 0
 
   async function demarrer(depart: Depart) {
     // Demande au navigateur de ne pas effacer les données pour gagner de la place.
@@ -100,6 +109,18 @@ export function Accueil({ base, terminee, enPause, onReprendre, onDepart }: Prop
     )
   }
   if (feuille === 'jours') return <MesJours base={base} onFermer={() => setFeuille(null)} />
+  if (feuille === 'muscles') {
+    return (
+      <MesMuscles
+        base={base}
+        bilan={muscles}
+        modeles={modeles}
+        exercices={exercices}
+        aujourdhui={aujourdhui}
+        onFermer={() => setFeuille(null)}
+      />
+    )
+  }
   if (feuille === 'autre') {
     return <AutreSeance derniere={derniere} onDepart={demarrer} onCreer={creer} onFermer={() => setFeuille(null)} />
   }
@@ -225,6 +246,15 @@ export function Accueil({ base, terminee, enPause, onReprendre, onDepart }: Prop
         )}
         {!enPause && !appVide && (
           <>
+            {muscles.oublies.length > 0 && (
+              <button className="ligne seance oublis" onClick={() => setFeuille('muscles')}>
+                <span className="etendu">
+                  <span className="nom">{nommerMuscles(muscles.oublies)}</span>{' '}
+                  <span className="discret petit">Pas travaillé{muscles.oublies.length > 1 && 's'} directement depuis plus de 7 jours</span>
+                </span>
+                <Icone nom="suivant" taille={20} />
+              </button>
+            )}
             {choix.length > 1 && !organisee && (
               <button className="ligne seance" onClick={() => setFeuille('jours')}>
                 <span className="etendu">

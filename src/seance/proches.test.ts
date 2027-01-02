@@ -13,7 +13,7 @@ describe('Exercices proposés pour en remplacer un autre', () => {
       'Tirage vertical large',
       'Tractions assistées',
       'Pull-over',
-      'Superman',
+      // Même famille, mais le bas du dos ne remplace pas un tirage.
     ])
   })
 

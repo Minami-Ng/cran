@@ -3,7 +3,7 @@ import type { Exercice } from './types'
 /** Familles génériques : elles servent de titres et de filtres. Chaque groupe musculaire appartient à une famille. */
 const FAMILLES = {
   pectoraux: ['pectoraux'],
-  dos: ['dos', 'lombaires'],
+  dos: ['haut du dos', 'bas du dos', 'dos', 'lombaires'],
   épaules: ['épaules'],
   bras: ['biceps', 'triceps', 'avant-bras', 'bras'],
   abdos: ['abdos', 'tronc'],
@@ -14,7 +14,7 @@ export type Famille = keyof typeof FAMILLES
 export const NOMS_FAMILLES = Object.keys(FAMILLES) as Famille[]
 
 /** Mots trop larges ou trop rares pour être proposés. Ils restent acceptés, car des exercices importés les utilisent. */
-const NON_PROPOSES = ['lombaires', 'bras', 'tronc', 'jambes', 'tibias']
+const NON_PROPOSES = ['dos', 'lombaires', 'bras', 'tronc', 'jambes', 'tibias']
 export const GROUPES = Object.values(FAMILLES)
   .flat()
   .filter((g) => !NON_PROPOSES.includes(g))

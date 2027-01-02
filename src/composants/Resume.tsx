@@ -1,9 +1,11 @@
-import { formaterDate, formaterEstimation, formaterNombre, resumerSeries } from '../calculs/format'
+import { formaterDate, formaterEstimation, resumerSeries } from '../calculs/format'
 import { texteEcart } from '../calculs/libelles'
+import type { BilanMuscles } from '../calculs/muscles'
 import type { Suivi } from '../calculs/suivi'
-import type { PartDeFamille, Repere, Semaine } from '../calculs/vueEnsemble'
-import { avecMajuscule } from '../modele/groupes'
+import type { Repere, Semaine } from '../calculs/vueEnsemble'
+import type { Muscle } from '../modele/muscles'
 import type { DateJour, Exercice } from '../modele/types'
+import { ListeMuscles } from './MesMuscles'
 import { Jauge, LigneObjectif } from './Objectif'
 
 const UNE_DECIMALE = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 })
@@ -16,16 +18,17 @@ interface Props {
   /** Exercices qui ont un objectif, avec leur suivi s'ils ont déjà été faits. */
   objectifs: { exercice: Exercice; suivi: Suivi | undefined }[]
   semaines: Semaine[]
-  familles: PartDeFamille[]
+  muscles: BilanMuscles
   aujourdhui: DateJour
   onExercice: (id: string) => void
+  onMuscle: (choix: Muscle | Exercice) => void
   onProgres: () => void
   onRecords: () => void
 }
 
-/** L'essentiel en une page : la force du moment, ce qui avance, la régularité, l'équilibre entre les muscles. */
+/** L'essentiel en une page : la force du moment, ce qui avance, la régularité, les muscles. */
 export function Resume(props: Props) {
-  const { reperes, enProgres, recordsBattus, objectifs, semaines, familles, aujourdhui, onExercice } = props
+  const { reperes, enProgres, recordsBattus, objectifs, semaines, muscles, aujourdhui, onExercice, onMuscle } = props
   return (
     <>
       {reperes.length > 0 && (
@@ -67,7 +70,12 @@ export function Resume(props: Props) {
         </section>
       )}
       {semaines.length > 0 && <Regularite semaines={semaines} aujourdhui={aujourdhui} />}
-      {familles.length > 1 && <Equilibre familles={familles} />}
+      {muscles.muscles.some((m) => m.dernier) && (
+        <section className="pile" aria-label="Mes muscles">
+          <h2 className="sous-titre">Mes muscles</h2>
+          <ListeMuscles bilan={muscles} aujourdhui={aujourdhui} onMuscle={onMuscle} onPreciser={onMuscle} />
+        </section>
+      )}
       {reperes.length > 0 && (
         <details className="discret">
           <summary>Comprendre ces chiffres</summary>
@@ -163,28 +171,6 @@ function Regularite({ semaines, aujourdhui }: { semaines: Semaine[]; aujourdhui:
           </p>
         </>
       )}
-    </section>
-  )
-}
-
-function Equilibre({ familles }: { familles: PartDeFamille[] }) {
-  const maximum = Math.max(...familles.map((f) => f.series))
-  return (
-    <section className="carte" aria-label="Mon équilibre">
-      <h2>Mon équilibre</h2>
-      <p className="discret petit">Séries par muscle principal, ces 4 dernières semaines</p>
-      <dl className="equilibre">
-        {familles.map(({ famille, series }) => (
-          <div key={famille}>
-            <dt>{avecMajuscule(famille)}</dt>
-            <dd>
-              {/* 2,5rem : la place du nombre, pour que les barres restent proportionnelles. */}
-              <span className="barre" style={{ width: `calc((100% - 2.5rem) * ${series / maximum})` }} />
-              {formaterNombre(series)}
-            </dd>
-          </div>
-        ))}
-      </dl>
     </section>
   )
 }

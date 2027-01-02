@@ -92,7 +92,7 @@ it('avant la première séance : les points de départ du programme, un objectif
   await screen.findByRole('button', { name: /Commencer Haut du corps$/ })
 })
 
-it('résumé : force, 3 derniers mois, régularité, équilibre ; puis filtres et exercices pas encore faits', async () => {
+it('résumé : force, 3 derniers mois, régularité, muscles ; puis filtres et exercices pas encore faits', async () => {
   const [avant, apres] = [ilYA(40), ilYA(5)]
   await base.exercices.bulkAdd([
     exercice({ nom: 'Squat', objectif: { charge: 60, quantite: 5 } }),
@@ -119,7 +119,17 @@ it('résumé : force, 3 derniers mois, régularité, équilibre ; puis filtres e
   expect(screen.getByRole('region', { name: 'Mes objectifs' }).textContent).toMatch(/Squat.*Objectif atteint : 60.kg x 5/)
   const regularite = screen.getByRole('region', { name: 'Ma régularité' })
   expect(within(regularite).getByRole('img').getAttribute('aria-label')).toMatch(/: 1, .*1/)
-  expect(screen.getByRole('region', { name: 'Mon équilibre' }).textContent).toMatch(/Bras1Jambes2$/)
+  const muscles = screen.getByRole('region', { name: 'Mes muscles' })
+  const noms = within(within(muscles).getByRole('region', { name: 'À compléter' })).getAllByRole('button')
+  expect(noms.map((b) => b.getAttribute('aria-label')).slice(-3)).toEqual([
+    'Triceps, 1 série, il y a 5 jours',
+    'Fessiers, 1 série, indirectement',
+    'Quadriceps, 2 séries, il y a 5 jours',
+  ])
+  await cliquer(/^Fessiers/)
+  expect((await screen.findByRole('dialog', { name: 'Fessiers' })).textContent).toMatch(/Squat2 séries, comptées pour moitié1/)
+  await cliquer('Retour')
+  await screen.findByRole('region', { name: 'Ma force' })
 
   // Les chiffres mènent à la liste qui les explique.
   await cliquer('1 exercice en progrès')
@@ -212,4 +222,24 @@ it('reprise après une longue pause : comparée à la séance d’avant', async 
   await screen.findByRole('heading', { name: 'Il y a plus de 3 mois' })
   await cliquer(/^Squat.*\+7 kg.*depuis/)
   await screen.findByRole('heading', { name: "Depuis la séance d'avant" })
+})
+
+it('un exercice dont le muscle est trop large se précise en deux appuis, et compte aussitôt', async () => {
+  await base.exercices.add(exercice({ nom: 'Exercice inventé' }))
+  await base.seances.add(seance(ilYA(1)))
+  await base.series.bulkAdd([serie(ilYA(1), { charge: 20, reps: 8 }), serie(ilYA(1), { charge: 20, reps: 8 })])
+  // Un autre exercice, pour que la liste des muscles s'affiche.
+  await base.exercices.add(exercice({ id: 'curl', nom: 'Curl barre', groupe: 'bras' }))
+  await base.series.add(serie(ilYA(1), { exerciceId: 'curl', charge: 20, reps: 8 }))
+  render(<App base={base} />)
+  await cliquer('Progression')
+  await cliquer('Exercice inventé')
+  await screen.findByText(/« Jambes » est trop large/)
+  await cliquer('Ischios')
+  // Le mot remplacé reste à sa place : les autres boutons ne bougent pas sous le doigt.
+  expect((await screen.findByRole('button', { name: 'Jambes' })).getAttribute('aria-pressed')).toBe('false')
+  await cliquer("Enregistrer l'exercice")
+  await screen.findByRole('button', { name: 'Ischios, 2 séries, hier' })
+  expect(screen.queryByText(/quel muscle/)).toBeNull()
+  expect(await base.exercices.get('exo')).toMatchObject({ groupe: 'ischios', autresGroupes: [] })
 })

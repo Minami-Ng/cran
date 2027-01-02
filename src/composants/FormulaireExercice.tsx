@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type { BaseCran } from '../base/base'
 import { enregistrerExercice, supprimerExercice, usageExercice } from '../base/programme'
 import { GROUPES, avecMajuscule, groupesDe } from '../modele/groupes'
+import { estPrecis, musclesDe } from '../modele/muscles'
 import type { Exercice, TypeCharge } from '../modele/types'
 import { TYPES_CHARGE } from '../modele/typesCharge'
 import { Compteur } from './Compteur'
@@ -18,10 +19,17 @@ interface Props {
   onFermer: () => void
 }
 
+/** `autresGroupes` est toujours écrit, même vide : on sait ainsi que les muscles ont été choisis. */
+const avecMuscles = (exercice: Exercice, [groupe = '', ...autresGroupes]: string[]): Exercice => ({
+  ...exercice,
+  groupe,
+  autresGroupes,
+})
+
 /** Créer ou modifier un exercice. Seul le nom est obligatoire. */
 export function FormulaireExercice({ base, exercice, nomInitial = '', nouveau, onEnregistre, onFermer }: Props) {
   const [saisie, setSaisie] = useState<Exercice>(
-    exercice ?? {
+    exercice ? avecMuscles(exercice, musclesDe(exercice)) : {
       id: crypto.randomUUID(),
       nom: nomInitial,
       alias: [],
@@ -52,15 +60,17 @@ export function FormulaireExercice({ base, exercice, nomInitial = '', nouveau, o
   const titre = nouveau ? "Ajouter l'exercice" : exercice ? "Modifier l'exercice" : 'Créer un exercice'
   const choisis = groupesDe(saisie)
   const [principal, ...autres] = choisis
-  // Un muscle venu d'un fichier importé reste proposé, même s'il n'est pas dans la liste.
-  const groupes = [...choisis.filter((g) => !GROUPES.includes(g)), ...GROUPES]
+  // Un muscle venu d'un fichier importé reste proposé, même s'il n'est pas dans la liste, et même une fois enlevé :
+  // sinon les autres boutons se décaleraient sous le doigt.
+  const [importes] = useState(() => choisis.filter((g) => !GROUPES.includes(g)))
+  const groupes = [...importes, ...GROUPES]
 
   /** Le premier muscle choisi est le principal. Le toucher de nouveau l'enlève, et le suivant prend sa place. */
   function basculer(groupe: string) {
-    const [premier = '', ...reste] = choisis.includes(groupe)
-      ? choisis.filter((g) => g !== groupe)
-      : [...choisis, groupe]
-    modifier({ groupe: premier, autresGroupes: reste.length > 0 ? reste : undefined })
+    setErreur('')
+    // Un muscle précis remplace un mot trop large, comme « jambes ».
+    const restants = choisis.includes(groupe) ? choisis.filter((g) => g !== groupe) : [...choisis.filter(estPrecis), groupe]
+    setSaisie(avecMuscles(saisie, restants))
   }
 
   return (
@@ -78,9 +88,11 @@ export function FormulaireExercice({ base, exercice, nomInitial = '', nouveau, o
         <section className="pile serree">
           <h3>Muscles</h3>
           <p className="discret petit">
-            {principal
-              ? `Principal : ${principal}${autres.length ? `. Aussi : ${autres.join(', ')}` : ''}`
-              : 'Touche le muscle principal, puis les autres.'}
+            {!principal
+              ? 'Touche le muscle principal, puis les autres.'
+              : estPrecis(principal)
+                ? `Principal : ${principal}${autres.length ? `. Aussi : ${autres.join(', ')}` : ''}`
+                : `« ${avecMajuscule(principal)} » est trop large : touche le muscle principal.`}
           </p>
           <div className="puces muscles">
             {groupes.map((g) => (

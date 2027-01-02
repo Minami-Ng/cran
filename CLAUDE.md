@@ -99,8 +99,8 @@ Ce fichier est public. Le cahier des charges complet et les décisions personnel
   toutes les listes de choix, sans doublon (nom, autres noms, identifiant), et n'entrent dans la base que si on les
   choisit. Le catalogue personnel reste dans le fichier de programme privé.
 - Muscles (`src/modele/groupes.ts`) : un principal (`groupe`) et d'autres (`autresGroupes`, facultatif). Ils sont rangés en six
-  familles, qui servent de titres et de filtres : pectoraux, dos, épaules, bras, abdos, jambes. Les anciens mots larges
-  (« jambes », « bras », « tronc ») restent acceptés, mais ne sont plus proposés.
+  familles, qui servent de titres et de filtres : pectoraux, dos, épaules, bras, abdos, jambes. Le dos se choisit en haut ou bas
+  du dos. Les anciens mots larges (« jambes », « bras », « tronc », « dos ») restent acceptés, mais ne sont plus proposés.
 - La recherche accepte les mots dans n'importe quel ordre, muscles compris.
 - Pompes, squats ou fentes au poids du corps : type « sans charge », on suit les reps. Le type « poids du corps » est
   réservé aux exercices où l'on soulève tout son corps (tractions, dips), sinon le 1RM estimé serait faux.
@@ -242,15 +242,31 @@ Calculs dans `src/calculs/vueEnsemble.ts`, affichage dans `src/composants/Resume
   - « Mes objectifs », s'il y en a.
   - « Ma régularité » : séances par semaine, 12 semaines au plus, du lundi au dimanche. Pas de semaines vides avant une reprise.
     La semaine en cours ne compte pas dans la moyenne.
-  - « Mon équilibre » : séries par famille, sur 4 semaines, d'après le muscle principal. Une famille prévue au programme
-    reste affichée à 0 : c'est la seule exception, car c'est là que se voit un oubli.
+  - « Mes muscles » : voir la section suivante. Les muscles à 0 s'affichent : c'est là que se voit un oubli.
 - **Exercices** : ceux des 3 derniers mois, puis les plus anciens. Une seule séance en 3 mois : l'évolution se compte depuis la
   séance d'avant, avec sa date (« depuis 01/02/25 »). Sans cela, rien ne s'afficherait après une pause.
 - **Records** : la meilleure série de chaque exercice, par famille, et les anciens records sans date. « Battus récemment »
   montre ceux des 3 derniers mois avec le gain (au plus un par exercice et par séance). Pas de filtre « Records » ailleurs.
 
+## Mes muscles (02/01/2027)
+Calculs dans `src/calculs/muscles.ts`, affichage dans `src/composants/MesMuscles.tsx`, muscles d'un exercice dans
+`src/modele/muscles.ts`.
+- But : voir les muscles laissés de côté. L'app informe, elle n'ajoute rien à la séance.
+- Onze muscles suivis, sur 7 jours glissants. Objectif : 4 séries (le minimum utile selon les études) ; 10 est un simple repère
+  pour prendre du muscle. Une série vaut 1 pour le muscle principal, une demie pour les autres. Un saut ne compte pas :
+  ces études portent sur la musculation.
+- Accueil : une seule ligne, sous la semaine, pour les muscles sans exercice dédié (muscle principal) depuis plus de 7 jours **et**
+  sous 4 séries. Elle ne s'affiche pas au tout début, ni au retour d'une pause, où tout serait signalé. Pas de couleur d'alerte.
+- « À compléter », puis « Objectif atteint ». Toucher un muscle montre d'où viennent ses séries, son dernier exercice dédié et les
+  séances où il est prévu.
+- `musclesDe` précise les mots larges des fichiers importés, sans modifier les données : bibliothèque d'abord, puis mouvement
+  reconnu dans le nom. Un muscle déjà précis n'est jamais contredit. `autresGroupes` présent, même vide = choisi dans
+  l'app : rien n'est complété.
+- Exercice impossible à deviner : « Pas comptés : quel muscle ? » mène à sa fiche. Jamais de série perdue sans le dire.
+- Développés, pompes et dips : triceps et épaules pour moitié. Tirages : biceps pour moitié.
+
 ## Accueil et jours (02/01/2027)
-- De haut en bas : la date, la phrase de Dash, la semaine, les messages, les séances. En bas, le gros bouton.
+- De haut en bas : la date, la phrase de Dash, la semaine, les messages, les muscles laissés de côté, les séances. En bas, le gros bouton.
 - Chaque séance peut avoir un jour (`jour` du modèle), choisi dans « Modifier » ou pour toutes d'un coup dans « Mes jours »
   (accueil tant qu'aucun jour n'est choisi, puis Réglages > « Mes séances »). Sans choix, le jour est lu au début du nom
   (« Lundi dos ») ; `null` = aucun jour, c'est voulu. Le calcul est dans `src/seance/duJour.ts`.
@@ -295,11 +311,11 @@ Calculs dans `src/calculs/vueEnsemble.ts`, affichage dans `src/composants/Resume
 ## Où se trouve quoi
 | Dossier | Contenu |
 |---|---|
-| `src/modele/` | description des données, types de charge, muscles, bibliothèque d'exercices, contrôle d'une série |
+| `src/modele/` | description des données, types de charge, familles et muscles, bibliothèque d'exercices, contrôle d'une série |
 | `src/base/` | base locale `cran-base`, séances, programme (exercices et modèles), pesées, sauvegarde JSON, export CSV, rappel |
 | `src/seance/` | séances du jour, Dash, ordre des exercices, exercices proches, changements à garder, exercices d'une séance passée, série proposée, dernière performance, recherche d'exercices |
 | `src/ecrans/`, `src/composants/` | ce qui s'affiche |
 | `exemples/` | programme fictif, qui sert aussi de modèle de fichier à importer |
-| `src/calculs/` | 1RM estimé, poids du corps, heures et durées, points et axes des courbes, évolution, records, objectif, vue d'ensemble, historique par mois, bilan de fin de séance, textes affichés |
+| `src/calculs/` | 1RM estimé, poids du corps, heures et durées, points et axes des courbes, évolution, records, objectif, vue d'ensemble, séries par muscle, historique par mois, bilan de fin de séance, textes affichés |
 | `src/fictif.ts` | données fictives pour les tests |
 | `donnees-privees/*.test.ts` | tests privés, lancés seulement sur le PC |

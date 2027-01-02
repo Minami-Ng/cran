@@ -5,8 +5,8 @@ import { dateDuJour, parDate } from '../calculs/dates'
 import { formaterCharge, formaterDate, resumerSeries } from '../calculs/format'
 import { nomIndicateur, texteCible, texteEcart, texteReference } from '../calculs/libelles'
 import { suivre, type Suivi } from '../calculs/suivi'
+import { bilanDesMuscles } from '../calculs/muscles'
 import {
-  equilibre,
   estRecent,
   meilleuresSeries,
   pasEncoreFaits,
@@ -18,11 +18,13 @@ import {
 import { CourbeAVenir } from '../composants/CourbeAVenir'
 import { useDefilement } from '../composants/defilement'
 import { Filtres } from '../composants/Filtres'
+import { MesMuscles } from '../composants/MesMuscles'
 import { MiniCourbe } from '../composants/MiniCourbe'
 import { LigneObjectif } from '../composants/Objectif'
 import { Resume } from '../composants/Resume'
 import { TousRecords } from '../composants/TousRecords'
 import { NOMS_FAMILLES, avecMajuscule, dansFamille, type Famille } from '../modele/groupes'
+import type { Muscle } from '../modele/muscles'
 import type { Exercice, ExercicePrevu } from '../modele/types'
 import { chercher } from '../seance/recherche'
 import { FicheExercice } from './FicheExercice'
@@ -45,6 +47,8 @@ export function Progression({ base, onSeance }: Props) {
   const [recherche, setRecherche] = useState('')
   const [filtre, setFiltre] = useState<'progres' | 'objectifs' | Famille | null>(null)
   const [vue, setVue] = useState<Vue>('resume')
+  /** Muscle ouvert depuis le résumé, ou exercice dont le muscle est à préciser. */
+  const [muscle, setMuscle] = useState<Muscle | Exercice | null>(null)
   /** Records ouverts depuis le résumé : ceux battus récemment d'abord. */
   const [recents, setRecents] = useState(false)
   const { attributs, remonter } = useDefilement()
@@ -63,7 +67,6 @@ export function Progression({ base, onSeance }: Props) {
         seances.sort(parDate)
         // Calculé ici, et non à chaque lettre tapée dans la recherche.
         const suivis = suivre({ exercices, seances, series, pesees }, aujourdhui)
-        const programme = new Set(modeles.flatMap((m) => m.exercices.map((e) => e.exerciceId)))
         return {
           aujourdhui,
           exercices,
@@ -74,7 +77,7 @@ export function Progression({ base, onSeance }: Props) {
           suivis,
           reperes: reperesDeForce(suivis.values(), pesees, aujourdhui),
           semaines: regularite(seances, aujourdhui),
-          parFamille: equilibre(suivis.values(), exercices.filter((e) => programme.has(e.id)), aujourdhui),
+          muscles: bilanDesMuscles({ exercices, seances, series }, aujourdhui),
           battus: recordsBattus(suivis.values(), pesees, aujourdhui),
           meilleures: meilleuresSeries(suivis.values(), pesees),
         }
@@ -98,6 +101,20 @@ export function Progression({ base, onSeance }: Props) {
         references={references.filter((r) => r.exerciceId === exercice.id)}
         aujourdhui={aujourdhui}
         onFermer={() => setChoisi(null)}
+      />
+    )
+  }
+
+  if (muscle) {
+    return (
+      <MesMuscles
+        base={base}
+        bilan={donnees.muscles}
+        modeles={modeles}
+        exercices={exercices}
+        aujourdhui={aujourdhui}
+        depart={muscle}
+        onFermer={() => setMuscle(null)}
       />
     )
   }
@@ -188,7 +205,8 @@ export function Progression({ base, onSeance }: Props) {
               .filter((e) => e.objectif)
               .map((exercice) => ({ exercice, suivi: suivis.get(exercice.id) }))}
             semaines={donnees.semaines}
-            familles={donnees.parFamille}
+            muscles={donnees.muscles}
+            onMuscle={setMuscle}
             aujourdhui={aujourdhui}
             onExercice={setChoisi}
             onProgres={() => {

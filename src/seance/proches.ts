@@ -1,43 +1,12 @@
 /** Exercices proposés pour en remplacer un autre. Fonctions pures. */
-import { simplifier } from '../calculs/texte'
-import { connuDeLaBibliotheque } from '../modele/bibliotheque'
-import { familleDe, groupesDe } from '../modele/groupes'
+import { familleDe } from '../modele/groupes'
+import { mouvementDe, musclesDe } from '../modele/muscles'
 import type { Exercice } from '../modele/types'
 
-/** Mouvements parents, reconnus dans le nom. Le premier qui convient l'emporte : « Squat sauté » est un saut. */
-const MOUVEMENTS = [
-  ['mollet', 'cheville'],
-  ['saut', 'bond', 'reception'],
-  ['fente', 'montee sur banc', 'split squat', 'pistol'],
-  ['squat', 'presse'],
-  ['souleve de terre', 'good morning'],
-  ['leg curl', 'nordic'],
-  ['hip thrust', 'pont fessier', 'extension de hanche'],
-  ['rowing', 'tirage horizontal', 'australienne'],
-  ['traction', 'tirage vertical'],
-  ['developpe', 'pompe', 'dips'],
-  ['ecarte', 'pec deck'],
-  ['curl'],
-  ['extension triceps', 'extension nuque', 'barre au front'],
-  ['elevation'],
-  ['planche', 'hollow', 'dead bug', 'roue abdominale'],
-  ['crunch', 'releve'],
-]
-
-/** Nom simplifié du mouvement (« squat », « souleve de terre »...), ou undefined s'il n'est pas reconnu. */
-export function mouvementDe({ nom }: Pick<Exercice, 'nom'>): string | undefined {
-  const texte = simplifier(nom)
-  return MOUVEMENTS.find((mots) => mots.some((mot) => texte.includes(mot)))?.[0]
-}
-
-const MOTS_LARGES = ['jambes', 'bras', 'tronc']
-
-/** Muscle principal. Un mot trop large (« jambes ») est précisé si la bibliothèque connaît l'exercice. */
+/** Muscle principal, précisé s'il est trop large (« jambes »), sans quitter la famille choisie. */
 export function musclePrecis(exercice: Exercice): string {
-  const groupe = exercice.groupe.toLowerCase()
-  if (!MOTS_LARGES.includes(groupe)) return groupe
-  const connu = connuDeLaBibliotheque(exercice)
-  return (connu && groupesDe(connu).find((g) => familleDe(g) === familleDe(groupe))) ?? groupe
+  const famille = familleDe(exercice.groupe)
+  return musclesDe(exercice).find((g) => familleDe(g) === famille) ?? exercice.groupe
 }
 
 /**

@@ -1,7 +1,6 @@
 /** Ce que montre l'onglet Progression, tous exercices confondus. Fonctions pures. */
-import { NOMS_FAMILLES, familleDe, type Famille } from '../modele/groupes'
+import { mouvementDe } from '../modele/muscles'
 import type { DateJour, Exercice, ExercicePrevu, ModeleSeance, Pesee, Seance, Serie } from '../modele/types'
-import { mouvementDe } from '../seance/proches'
 import { avancerDeJours, lundiDe, reculerDeMois } from './dates'
 import { REPS_MAX, estimerSerie, peseeLaPlusProche } from './estimation'
 import { chargeComparable, meilleurPoint, plusBasEstMieux, type Evolution, type Point } from './progression'
@@ -95,37 +94,6 @@ export function regularite(seances: Seance[], aujourdhui: DateJour, nombre = 12)
   })
   const debut = semaines.findIndex((s) => s.seances > 0)
   return debut < 0 ? [] : semaines.slice(debut)
-}
-
-// --- Équilibre -------------------------------------------------------------------------------------------------
-
-export interface PartDeFamille {
-  famille: Famille
-  series: number
-}
-
-/**
- * Séries faites par famille de muscles sur 4 semaines, d'après le muscle principal. Les familles déjà travaillées
- * ou prévues au programme restent affichées sans série : c'est là que se voit un oubli.
- */
-export function equilibre(suivis: Iterable<Suivi>, programme: Exercice[], aujourdhui: DateJour): PartDeFamille[] {
-  const debut = avancerDeJours(aujourdhui, -27)
-  const totaux = new Map<Famille, number>()
-  const ajouter = (e: Exercice, nombre: number) => {
-    const famille = familleDe(e.groupe)
-    if (famille) totaux.set(famille, (totaux.get(famille) ?? 0) + nombre)
-  }
-  for (const e of programme) ajouter(e, 0)
-  for (const { exercice, seances, series } of suivis) {
-    const recentes = new Set(seances.filter((s) => s.date >= debut && s.date <= aujourdhui).map((s) => s.id))
-    // Gauche et droite notées séparément : une seule série.
-    ajouter(exercice, series.reduce((n, s) => n + (recentes.has(s.seanceId) ? (s.cote ? 0.5 : 1) : 0), 0))
-  }
-  if (![...totaux.values()].some(Boolean)) return []
-  return NOMS_FAMILLES.flatMap((famille) => {
-    const nombre = totaux.get(famille)
-    return nombre === undefined ? [] : [{ famille, series: Math.ceil(nombre) }]
-  })
 }
 
 // --- Records ---------------------------------------------------------------------------------------------------
